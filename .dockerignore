@@ -1,0 +1,38 @@
+# Ignore everything
+**
+
+# Allow Dockerfile and .dockerignore
+!Dockerfile
+!.dockerignore
+!docker-compose.yml
+
+# Allow specific files and directories specified in docker-compose.yml
+!mri.std.prepar.script.Rmd
+!Atlases/
+!Matlab_scripts/
+!MRI_results/
+!R_scripts/
+!Supplementary_materials/
+!renv.lock
+!README.md
+!.gitignore
+# These two files (!.local/; !.pyenv) should be commented especially on Windows machines. On these machines
+# there are probles with lower and upper case letters and the volumes are not functioning well. Thus, it is not
+# advicible to have them either i dockerignore nor in docker-compose.yml
+#!.local/
+#!.pyenv
+!environment.yml
+#!.netrc
+!.Rprofile
+!Data/MRI_data/Behavioral_data/
+!Data/MRI_data/aggregated_MRI_data/
+!Data/MRI_data/code_subs_MRI_dat_have.txt
+!Data/MRI_data/codes_to_process.txt
+!Data/MRI_data/old_MRI_codes.txt
+
+# Uncomment below lines if needed in the future
+!renv/
+#!Scripts/
+#!mri.std.prepar.script.Rmd
+#!Data/
+#!.netrc

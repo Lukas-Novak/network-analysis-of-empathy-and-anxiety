@@ -1,0 +1,32 @@
+version: '3.3'
+services:
+  rstudio:
+    build: .
+    ports:
+      - 127.0.0.1:8583:8787
+    volumes:
+      - ./mri.std.prepar.script.Rmd:/home/rstudio/mri.std.prepar.script.Rmd
+      - ./Atlases:/home/rstudio/Atlases
+      - ./Matlab_scripts:/home/rstudio/Matlab_scripts
+      - ./MRI_results:/home/rstudio/MRI_results
+      - ./R_scripts:/home/rstudio/R_scripts
+      - ./renv.lock:/home/rstudio/renv.lock
+      - ./.netrc:/home/rstudio/.netrc
+      - ./.Rprofile:/home/rstudio/.Rprofile
+      # - ./.Supplementary_materials:/home/rstudio/Supplementary_materials
+      # - ./.README.md:/home/rstudio/.README.md
+      # Python and conda related things 
+      - ./environment.yml:/home/rstudio/environment.yml
+      # - ./.pyenv/:/home/rstudio/.pyenv/
+      # - ./.local/:/home/rstudio/.local/
+    #   # Mounting data
+      - ./Data/MRI_data/aggregated_MRI_data:/home/rstudio/Data/MRI_data/aggregated_MRI_data
+      - ./Data/MRI_data/code_subs_MRI_dat_have.txt:/home/rstudio/Data/MRI_data/code_subs_MRI_dat_have.txt
+      - ./Data/MRI_data/codes_to_process.txt:/home/rstudio/Data/MRI_data/codes_to_process.txt
+      - ./Data/MRI_data/old_MRI_codes.txt:/home/rstudio/Data/MRI_data/old_MRI_codes.txt
+      - ./Data/Behavioral_data:/home/rstudio/Data/Behavioral_data
+      # Mounting could save time if there is progressive work on the project but it is untested
+      # - ./renv:/home/app/renv
+    environment:
+      - DISABLE_AUTH=true
+      - root = true

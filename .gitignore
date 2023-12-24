@@ -1,0 +1,14 @@
+# List of untracked files to ignore
+.Rproj.user
+Packages
+.local
+.bash_history
+.cache
+.conda/
+.wget-hsts
+.pyenv
+.bash_logout
+.config
+.netrc
+renv/
+.bashrc 

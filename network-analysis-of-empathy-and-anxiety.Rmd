@@ -1,0 +1,2700 @@
+---
+title             : "The title"
+shorttitle        : "Title"
+author: 
+  - name          : "First Author"
+    affiliation   : "1"
+    corresponding : yes    # Define only one corresponding author
+    address       : "Postal address"
+    email         : "my@email.com"
+    role: # Contributorship roles (e.g., CRediT, https://credit.niso.org/)
+      - "Conceptualization"
+      - "Writing - Original Draft Preparation"
+      - "Writing - Review & Editing"
+  - name          : "Ernst-August Doelle"
+    affiliation   : "1,2"
+    role:
+      - "Writing - Review & Editing"
+      - "Supervision"
+affiliation:
+  - id            : "1"
+    institution   : "Wilhelm-Wundt-University"
+  - id            : "2"
+    institution   : "Konstanz Business School"
+authornote: |
+  Add complete departmental affiliations for each author here. Each new line herein must be indented, like this line.
+  Enter author note here.
+abstract: |
+  One or two sentences providing a **basic introduction** to the field,  comprehensible to a scientist in any discipline.
+  Two to three sentences of **more detailed background**, comprehensible  to scientists in related disciplines.
+  One sentence clearly stating the **general problem** being addressed by  this particular study.
+  One sentence summarizing the main result (with the words "**here we show**" or their equivalent).
+  Two or three sentences explaining what the **main result** reveals in direct comparison to what was thought to be the case previously, or how the  main result adds to previous knowledge.
+  One or two sentences to put the results into a more **general context**.
+  Two or three sentences to provide a **broader perspective**, readily comprehensible to a scientist in any discipline.
+  
+  
+  <!-- https://tinyurl.com/ybremelq -->
+keywords          : "keywords"
+wordcount         : "X"
+bibliography      : "r-references.bib"
+floatsintext      : no
+linenumbers       : yes
+draft             : no
+mask              : no
+figurelist        : no
+tablelist         : no
+footnotelist      : no
+classoption       : "man"
+output            : papaja::apa6_docx
+editor_options: 
+  chunk_output_type: console
+---
+
+The processing pipeline is depicted in the README file
+
+```{r setup}
+if (length(list.files("~/.local/share/r-miniconda")) > 5) {
+  #system("echo Y | Rscript -e 'source(\"renv/activate.R\")'")
+  #source("renv/activate.R")
+  system("echo Y | Rscript -e 'source(\"renv/activate.R\")'")
+  renv::restore(prompt = FALSE)
+ # system('sudo yes | Rscript -e \'renv::install(\"BiocManager\", version = \"1.30.22\")\'')
+  print("Miniconda seems to be installed")
+  reticulate::use_condaenv("structEmp")
+  print("using r-reticulate as a virtual environment")
+} else {
+  source("renv/activate.R")
+# Settings for the first run:
+  renv::restore(prompt = FALSE)
+  print("Miniconda does not seemt to be installed. Installing....")
+  #reticulate::install_python(version = '3.10.13')
+  reticulate::install_miniconda()
+  if (file.exists("~/environment.yml") == TRUE) {
+     print("installing conda based on environment.yml file")
+    reticulate::conda_create("structEmp", environment = "environment.yml")
+  } else {
+     print("Hmm it seems that you are using this project for the first time or environment.yml file is missing, creating a
+           new environemnt...") 
+    reticulate::conda_create("r-reticulate")
+    }
+  }
+
+path <- renv::paths$library()
+knitr::opts_chunk$set(warning = FALSE, message = FALSE)
+```
+
+```{r include=FALSE}
+# replace text within files
+# devtools::install_github("skranz/ReplaceInFiles")
+# ReplaceInFiles::replaceInFilesAddin()
+
+# change name of a text in filenames
+  # file.rename(list.files(pattern = "DSES"), stringr::str_replace(list.files(pattern = "DSES"),pattern = "DSES", "TEQ"))
+
+
+# Install necessary modules needed
+# reticulate::conda_create("r-reticulate", environment = "environment.yml")
+
+Fast_knit = TRUE
+
+knitr::opts_chunk$set(cache.extra = knitr::rand_seed, message=FALSE, warning=FALSE)
+library(tidyverse)
+library(reticulate)
+#use_python("C:/Users/OUSHI/Documents/.virtualenvs/r-reticulate/Scripts/python.exe", required = TRUE)
+reticulate::use_condaenv(condaenv = "structEmp")
+library(lubridate)
+library(dplyr)
+# library(rstudioapi) # for setting up workind directory
+# setwd(dirname(getActiveDocumentContext()$path)) 
+library(dplyr)
+library(stringr)
+library(insight)
+library(pls)
+library(officer)
+library(officedown)
+library(caret)
+library(flextable)
+library(ggplot2)
+library(cowplot)
+library(gridExtra)
+library(label4MRI)
+library(tibble)
+library(broom)
+library(psych)
+library(nlme)  # Ensure nlme library is included for lme function
+set.seed(64125)
+
+library("papaja")
+r_refs("r-references.bib")
+
+# authorisation <- c(Authorization="Basic xx=")
+# 
+# # Named lists of researches
+# researchIds <- c(
+#   oxy = 4,
+#   cont=5,
+#   intro=6,
+#   fmri=9
+#   )
+# 
+# researches_long <- list()
+# researches <- list()
+# single_file <- tibble()
+# 
+# for (i in names(researchIds)) {
+#   
+#   # Read the data from the server
+#   source <- url(
+#     paste("https://dotaznik.oushi.upol.cz/researches/", researchIds[[i]], "/csv", sep=''), 
+#     headers = authorisation
+#   )
+#   res <- read.csv(source) 
+#   researches_long[[i]] <- res
+#   
+#   # turn it into wide research
+#   res_wide <- res %>%
+#     select(code, question_name, value) %>%
+#     distinct(code, question_name, .keep_all = TRUE) %>%
+#     pivot_wider(id_cols = code, names_from = question_name, values_from = value) %>%
+#     mutate(
+#       questionnaire_started = ymd_hms(questionnaire_started),
+#       questionnaire_finished = ymd_hms(questionnaire_finished)
+#     )
+#   
+#   # long research file
+#   res_wide2 = res_wide %>%
+#     mutate(
+#       research = i
+#     ) %>%
+#     relocate(
+#       research
+#     )
+#   single_file <- bind_rows(single_file, res_wide2)
+#   
+#   # prepare for matching based on respondents
+#   c = res_wide$code
+#   newNames = paste(names(res_wide), '.', i, sep="")
+#   names(res_wide) = newNames
+#   res_wide$code = c
+#   researches[[i]] = res_wide 
+# }
+
+
+apa_theme <- function (ft) {
+  ft %>%
+    flextable::font(fontname = "Times New Roman", part = "all") %>%
+    flextable::fontsize(size = 12, part = "all") %>%
+    flextable::align(align = "left", part = "all") %>%
+    flextable::align(align = "left", part = "header") %>%
+    flextable::rotate(rotation = "lrtb", align = "top", part = "body") %>%
+    flextable::border_remove() %>%
+    flextable::hline_top(border = officer::fp_border(width = 1), part = "all") %>%
+    flextable::hline_bottom(border = officer::fp_border(width = 1), part = "all") %>%
+    flextable::autofit()
+}
+
+```
+
+# Joining the researches by respondendent codes
+
+```{r fist join, message=FALSE, warning=FALSE, include=FALSE}
+# dotaznik_spiritualita_a_zdravi___uvod
+# path_to_data <- paste(getwd(),"/Data//Behavioral_data/Experiment_tabulka_respondentu.xlsx", sep = "") #setting path
+# excel.dat=openxlsx::read.xlsx(xlsxFile = path_to_data) %>% 
+#   as_tibble() %>% 
+#     rename(code = Kody,
+#            Kod.fMRI1 = "Kód.fMRI1",
+#            Kod.fMRI.2 = "Kód.fMRI.2") %>% 
+#   mutate(Kod.fMRI1 = str_replace(Kod.fMRI1, " ", "" )) %>% 
+#   mutate(Kod.fMRI.2 = str_replace(Kod.fMRI.2, " ", "" ))
+# 
+# # Cleaning the code from information that would allow to identify respondents
+# excel.dat = excel.dat %>% 
+#   select(c("Datum.fMRI",
+#            "code",
+#            "Kod.fMRI1",
+#             "Kod.fMRI.2"
+#            ))
+# 
+# excel.dat %>% openxlsx::write.xlsx("./Data/Behavioral_data/raw_data/excel.dat.xlsx")
+
+excel.dat = openxlsx::read.xlsx("./Data/Behavioral_data/raw_data/excel.dat.xlsx")
+
+# 115 codes detected from online survey - however there are missing values so there is need to exclude them:
+
+# there are 24 missing codes, thus after their exclusion 91 codes remained 
+excel.dat %>% filter(is.na(code)) %>% select(code) %>% nrow()
+
+# further screening indicated that there are also duplicate codes (n= 9):
+excel.dat %>% filter(!is.na(code)) %>% select(code) %>% duplicated() %>% table
+# thus there was need to recode them:
+
+set.seed(5454154)
+
+random.alpha.num <- function(n = 5000) {
+  a <- do.call(paste0, replicate(5, sample(LETTERS, n, TRUE), FALSE))
+  paste0(a, sprintf("%04d", sample(9999, n, TRUE)), sample(LETTERS, n, TRUE))
+}
+
+# generate as much random codes as needed
+dups.to.replace = random.alpha.num(n = excel.dat %>% filter(!is.na(code)) %>% select(code) %>% duplicated() %>% sum() + 10) # interestingly when +10 random codes are not generated, there are still dups in code
+
+# replacement of duplicated codes
+excel.dat = excel.dat %>% 
+    mutate(code = ifelse(duplicated(code) & !is.na(code), dups.to.replace, code)) # after replacement initial 91 codes remained
+```
+
+data are merged; procedure was chceked with randomly selected raw data (*n*= 4) from server and it fits perfectly
+
+```{r}
+# subfolder_names <- c("2898B", "2900B", "2901B", "2915B", 
+# "2921B", "2930B", "2931B", "2932B", "2937B", "2938B", "2952B", 
+# "2954B", "2955B", "2956B", "2957B", "2958B", "2959B", "2965A", 
+# "2966B", "2967B", "2968B", "2969B", "2975B", "2983B", "2984B", 
+# "2985B", "2986B", "2987B", "2990B", "3098B", "3099B", "3100B", 
+# "3101B", "3102B", "3103B", "3162B", "3175B", "3180B", "3181B", 
+# "3202B", "3203B", "3204B", "3251B", "3252B", "3254B", "3266B", 
+# "3268B", "3271B", "3479B", "3623B", "3760B", "3856B") 
+# for (j in 1:length(subfolder_names)){
+#   folder<-dir.create(path =subfolder_names[j])
+# }
+```
+
+```{r include=FALSE}
+single_file <- tibble()
+
+# the code below has to be that long because in the previous solution when datasets in large format were merged using "bind_rows" results in omition of duplicated records; thus data were recoded correctly but duplicated records (with the same code) were missing
+
+# dotaznik_fmri
+SPEEDER_LIMIT <- 3 # it is usually handy to name magic constants
+
+# path_to_data <- paste(getwd(),"/Data//Behavioral_data/dotaznik_fmri.csv", sep = "") #setting path
+# fmri.std=read.csv(file = path_to_data) %>% as_tibble() %>%     
+#   select(code, question_name, value) %>%
+#     distinct(code, question_name, .keep_all = TRUE) %>%
+#     pivot_wider(id_cols = code, names_from = question_name, values_from = value) %>%
+#     mutate(
+#     questionnaire_started = as.Date(questionnaire_started),
+#     questionnaire_finished = na_if(questionnaire_finished, ""),
+#     questionnaire_finished = as.Date(questionnaire_finished),
+#     duration = as.numeric(questionnaire_duration)/60,
+#     year.month.birth = as.Date(paste0(rok_narozeni_II,"-",mesic_narozeni_II,"-01")),
+#     age = as.period(interval(start = year.month.birth, end =questionnaire_finished))$year,
+#     source = "fmri.std") %>% 
+#   mutate(
+#     speeder = case_when(
+#       duration <= SPEEDER_LIMIT ~ TRUE,
+#       TRUE ~ FALSE
+#     ),
+#     status = case_when(
+#       is.na(duration) ~ 'UNFINISHED',
+#       speeder == TRUE ~ 'SPEEDER',
+#       TRUE ~ 'FINISHED'))
+# 
+# # Cleaning from info that would allow to identiry respondents
+# fmri.std = fmri.std %>%
+#   select(
+#     starts_with(c("sex","age","education","marital_status","faith","church","code","TEQ","status","source",
+#                        "narodnost","questionnaire_started","questionnaire_finished","duration"))
+#     )
+# 
+# 
+# fmri.std %>% openxlsx::write.xlsx("./Data/Behavioral_data/raw_data/fmri.std.xlsx")
+
+fmri.std = openxlsx::read.xlsx("./Data/Behavioral_data/raw_data/fmri.std.xlsx")
+
+
+# # dotaznik_spiritualita_a_zdravi___oxytocin
+# SPEEDER_LIMIT <- 3 # it is usually handy to name magic constants
+# 
+# path_to_data <- paste(getwd(),"/Data//Behavioral_data/dotaznik_spiritualita_a_zdravi___oxytocin.csv", sep = "") #setting path
+# oxy.std=read.csv(file = path_to_data) %>% as_tibble() %>% 
+#       select(code, question_name, value) %>%
+#     distinct(code, question_name, .keep_all = TRUE) %>%
+#     pivot_wider(id_cols = code, names_from = question_name, values_from = value) %>%
+#     mutate(
+#     questionnaire_started = as.Date(questionnaire_started),
+#     questionnaire_finished = na_if(questionnaire_finished, ""),
+#     questionnaire_finished = as.Date(questionnaire_finished),
+#     duration = as.numeric(questionnaire_duration)/60,
+#     year.month.birth = as.Date(paste0(rok_narozeni_II,"-",mesic_narozeni_II,"-01")),
+#     age = as.period(interval(start = year.month.birth, end =questionnaire_finished))$year,
+#     source = "oxy.std") %>% 
+#   mutate(
+#     speeder = case_when(
+#       duration <= SPEEDER_LIMIT ~ TRUE,
+#       TRUE ~ FALSE
+#     ),
+#     status = case_when(
+#       is.na(duration) ~ 'UNFINISHED',
+#       speeder == TRUE ~ 'SPEEDER',
+#       TRUE ~ 'FINISHED'))
+# 
+# 
+# oxy.std = oxy.std %>% 
+#   select(starts_with(c("sex","age","education","marital_status","faith","church","code","TEQ","status","source",
+#                        "narodnost","questionnaire_started","questionnaire_finished","duration")))
+# 
+# 
+# oxy.std %>% openxlsx::write.xlsx("./Data/Behavioral_data/raw_data/oxy.std.xlsx")
+
+oxy.std = openxlsx::read.xlsx("./Data/Behavioral_data/raw_data/oxy.std.xlsx")
+
+
+# # dotaznik_spiritualita_a_zdravi___pokracovani
+# SPEEDER_LIMIT <- 3 # it is usually handy to name magic constants
+# 
+# path_to_data <- paste(getwd(),"/Data//Behavioral_data/dotaznik_spiritualita_a_zdravi___pokracovani.csv", sep = "") #setting path
+# sp.hlth.std=read.csv(file = path_to_data) %>% as_tibble() %>% 
+#       select(code, question_name, value) %>%
+#     distinct(code, question_name, .keep_all = TRUE) %>%
+#     pivot_wider(id_cols = code, names_from = question_name, values_from = value) %>%
+#     mutate(
+#     questionnaire_started = as.Date(questionnaire_started),
+#     questionnaire_finished = na_if(questionnaire_finished, ""),
+#     questionnaire_finished = as.Date(questionnaire_finished),
+#     duration = as.numeric(questionnaire_duration)/60,
+#     year.month.birth = as.Date(paste0(year_of_birth,"-",month_of_birth,"-01")),
+#     age = as.period(interval(start = year.month.birth, end =questionnaire_finished))$year,
+#     source = "sp.hlth.std"
+#   ) %>%
+#   mutate(
+#     speeder = case_when(
+#       duration <= SPEEDER_LIMIT ~ TRUE,
+#       TRUE ~ FALSE
+#     ),
+#     status = case_when(
+#       is.na(duration) ~ 'UNFINISHED',
+#       speeder == TRUE ~ 'SPEEDER',
+#       TRUE ~ 'FINISHED'))
+# # dotaznik_spiritualita_a_zdravi___uvod
+# SPEEDER_LIMIT <- 3 # it is usually handy to name magic constants
+
+# path_to_data <- paste(getwd(),"/Data//Behavioral_data/dotaznik_spiritualita_a_zdravi___uvod.csv", sep = "") #setting path
+# intro.std=read.csv(file = path_to_data) %>% as_tibble() %>% 
+#       select(code, question_name, value) %>%
+#     distinct(code, question_name, .keep_all = TRUE) %>%
+#     pivot_wider(id_cols = code, names_from = question_name, values_from = value) %>%
+#     mutate(
+#     questionnaire_started = as.Date(questionnaire_started),
+#     questionnaire_finished = na_if(questionnaire_finished, ""),
+#     questionnaire_finished = as.Date(questionnaire_finished),
+#     duration = as.numeric(questionnaire_duration)/60,
+#     source = "intro.std"
+#   ) %>%
+#   mutate(
+#     speeder = case_when(
+#       duration <= SPEEDER_LIMIT ~ TRUE,
+#       TRUE ~ FALSE
+#     ),
+#     status = case_when(
+#       is.na(duration) ~ 'UNFINISHED',
+#       speeder == TRUE ~ 'SPEEDER',
+#       TRUE ~ 'FINISHED'))
+#_______________________________________________________________________________________
+```
+
+# the safest way is outlined in the chunk below
+
+```{r merging data for neural correlates of TEQ study, message=FALSE, warning=FALSE, include=FALSE}
+# quality control based on age can not be done because the item "age" is missing in the data
+# only speeders are possible
+
+# this command do the same job as full_join with multiple datasets
+# data.to.mri.std.raw = merge(oxy.std, merge(fmri.std, merge(sp.hlth.std,intro.std, all = TRUE), all = TRUE), all = T)
+# however, when codes are duplicated, it preservers them on a separate rows
+
+# when the code is added, there are no duplicated codes but .x and .y suffix is added to columns
+# data.to.mri.std.raw = merge(oxy.std, merge(fmri.std, merge(sp.hlth.std,intro.std, all = TRUE,by = "code"), all = TRUE,by = "code"),
+# all = T, by = "code")
+
+# similar problems are present in dplyr in fact dplyr preserves larger number of duplicated codes compared with "merge" from base R
+# data.to.mri.std.raw.1=full_join(fmri.std,oxy.std)
+# data.to.mri.std.raw.2=full_join(sp.hlth.std,intro.std)
+# data.to.mri.std.raw = full_join(data.to.mri.std.raw.1, data.to.mri.std.raw.2)
+
+# what we need is to merge two datasets by "code" variable and replace NAs with values from another dataset in the same columns which is done by the following function exported from coalesce_join script. This function was developed by https://alistaire.rbind.io/blog/coalescing-joins/
+
+# example 
+# poks1=coalesce_join(x = fmri.std, y = oxy.std, by = "code")
+# poks2=coalesce_join(x = sp.hlth.std, y = intro.std, by = "code")
+# poks=coalesce_join(x = poks1, y = poks2, by = "code")
+
+####################x[]####################x[]####################x[]####################x[]####################x[]
+####################x[]####################x[]!!!!!!!!!!!!!!!!!!!!!!!!####################x[]####################x[]
+
+# after this function is runned, it will replace NAs with values from another merging dataset. When conflicts (merging two different existing values into one) occurs, than it will keep vale from datset placed behind "x". Thus in our example, when x = pokus.2, coalence_join will fovourize values from pokus2 dataset in case of a conflict.
+
+####################x[]####################x[]####################x[]####################x[]####################x[]
+####################x[]####################x[]!!!!!!!!!!!!!!!!!!!!!!!!####################x[]####################x[]
+
+# To avoid undesired replacement it is optimal to export not overlapping variables in seance of their values and them merge them together as in the example below. In example below, there are still some overlapping variables with real values. However, as participants filled questionnaire battery in a second trial in a roughly same time as in the first trial, this is not a problem in this case.  
+
+# variable HSES has nonly two obertations, thus there is no need to have it in analysis
+fmri.std.sel = fmri.std %>% 
+  select(starts_with(c("sex","age","education","marital_status","faith","church","code","TEQ","status","source",
+                       "narodnost","questionnaire_started","questionnaire_finished","duration")))
+
+oxy.std.sel = oxy.std %>% 
+  select(starts_with(c("sex","age","education","marital_status","faith","church","code","TEQ","status","source",
+                       "narodnost","questionnaire_started","questionnaire_finished","duration")))
+
+source("R_scripts/coalesce_join.R")
+
+# merging datasets togather
+data.to.mri.std.raw = coalesce_join(fmri.std.sel , oxy.std.sel, by = "code")
+###########################################################################################xxx[[]]
+
+# joining data togather
+pre.sc.data.to.MRI <- full_join(
+  data.to.mri.std.raw, excel.dat,
+  by=c("code")
+  )
+ 
+# filtering respondens who were part of some data collection and mutating TEQ items to be numeric
+pre.sc.data.to.MRI.with.na = pre.sc.data.to.MRI %>% 
+  filter(!is.na(source)) %>% 
+  mutate(across(starts_with("TEQ_"), ~as.numeric(.)))
+  
+
+#......................................................................
+# Description of respondents exclusion
+#......................................................................
+
+# there is 4 participants who do not have any TEQ data present
+# TEQ 15
+pre.sc.data.to.MRI.with.na %>% select(starts_with("TEQ_")) %>% summary()
+
+# na values screening
+#......................
+# there are 4 participants with all TEQ items missing
+pre.sc.data.to.MRI.with.na %>% filter(is.na(TEQ_16)) %>% nrow 
+teq.mis.with.MRI <- pre.sc.data.to.MRI.with.na %>% filter(is.na(TEQ_16)) %>% nrow()
+
+# This is 5% of all participants, so imputation of missing data does not seem to be necessary 
+percent.teq.miss <- (round(teq.mis.with.MRI/nrow(pre.sc.data.to.MRI.with.na), digits = 2) * 100)
+percent.teq.miss
+
+# therefore, missing observations were removed listwise:
+pre.sc.data.to.MRI.out <- pre.sc.data.to.MRI.with.na %>%
+  filter(!is.na(TEQ_16)) 
+
+# so when filtering participants with NAs in TEQ and with missing MRI scales we still have 67 participants
+pre.sc.data.to.MRI.out %>% nrow()
+#......................................................................
+pre.sc.data.to.MRI.out = pre.sc.data.to.MRI.out %>% # luckily, all sources containing socio-dem information are coded in a same way, so they can be receded in the end
+  rename(Gender = sex,
+         Family_status = marital_status,
+         Nationality = narodnost,
+         Education = education,
+         Religiosity = faith) %>% 
+  mutate(Gender = recode_factor(Gender,
+                                "1" = "Male",
+                                "0" = "Female"),
+    Family_status = recode_factor(Family_status,
+                                   "1"= "Not married",
+                                   "2"= "Married",
+                                   "3" = "Not married", # previously: "Divorced"; 
+                                   "4"= "Not married", # previously coded as Widow
+                                   "5"= "Not married"), # the same as in the oxytocin.json; previously coded as cleric
+    Education = recode_factor(Education,
+                              "1" = "High school or lower", # previously: "Basic school" 
+                              "2" = "High school or lower", #previously:"vocational school or non-maturity high school"
+                              "3" = "High school or lower", # previously: "High school or higher vocational schoool"
+                              "4" = "University"),
+    Nationality = recode_factor(Nationality,
+                               "a" = "Czech",
+                               "b" = "Slovak",
+                               "c" = "Other"),
+    Religiosity = recode_factor(Religiosity,
+                               "1"="I am religious", # previously: "Yes, I am a member or church/rel.society" 
+                               "2"="I am religious", # previously: "Yes, but I am not a member of church/rel.society" 
+                               "3"="No, I am not religious",
+                               "4"="No, I am not religious"), # previously: "No, I am convinced atheist" 
+    TEQ = rowSums(across(ends_with(c("TEQ_1","TEQ_3","TEQ_5","TEQ_16","TEQ_2","TEQ_4","TEQ_14")))),
+    church = as_factor(church)
+)
+
+```
+
+```{r quatliy check-speeders, include=FALSE}
+pre.sc.data.to.MRI.out$status %>% table
+
+# there were 2 speeders in the dataset; however both of these respondents did not finished questionnaires in the "oxy.std" and "fmri.std" datasets. This is the reason, why they were clasified as speeders. Therefore, in fact there are no speeders in the dateset. 
+```
+
+```{r identifiing outliers}
+# calculating MAD 
+library(Routliers)
+out_MAD.1=outliers_mad(pre.sc.data.to.MRI.out$TEQ, b = 1.4826,threshold = 2.5) 
+
+# pre.sc.data.to.MRI.out %>% filter(TEQ %in% out_MAD.1$outliers) %>% select(starts_with(c("TEQ","Code"))) %>% view()
+
+pre.sc.data.to.MRI_no_out <- pre.sc.data.to.MRI.out %>% 
+  filter(!code == "KLARA")
+
+```
+
+```{r TEQ segmentation}
+# selecting codes of respondents who finished TEQ and have not missing code from MRI data collection
+code.to.filer = pre.sc.data.to.MRI_no_out %>% 
+  select(starts_with(c("Kod.fMRI1","TEQ_"))) %>% 
+  filter(!is.na(TEQ_16) & !is.na(Kod.fMRI1)) %>% 
+  arrange(Kod.fMRI1) %>% 
+  filter(!Kod.fMRI1 %in% "3995B" & !Kod.fMRI1 %in% "4045B" & !Kod.fMRI1 %in% "3993B" & !Kod.fMRI1 %in% "4000B" & !Kod.fMRI1 %in% "3429B" & !Kod.fMRI1 %in% "3175B") %>%
+  select(Kod.fMRI1)
+
+# This code is present in behavioral data but has no corresponding file in MRI data!!!
+#.....................................................................
+# 3993B, 4000B, 3995B, 4045B; 
+#.....................................................................
+#---------------------------------------------------------------------------------------------------[]
+# These two codes were excluded because of low quality images as detected in quality check  script !!!
+#.....................................................................
+# 3429B, 3175B
+#.....................................................................
+
+
+# Filtering respondents who did not underho MRI screening 
+pre.sc.data.to.MRI_no_out_cleaned_no_MRI_miss <-  pre.sc.data.to.MRI_no_out %>% 
+    filter(!Kod.fMRI1 %in% "3995B" & !Kod.fMRI1 %in% "4045B" & !Kod.fMRI1 %in% "3993B" & !Kod.fMRI1 %in% "4000B") %>% 
+  filter(!is.na(Kod.fMRI1)) 
+
+# Removal of respondents with low quality images
+pre.sc.data.to.MRI_no_out_cleaned = pre.sc.data.to.MRI_no_out_cleaned_no_MRI_miss %>% 
+  filter(!Kod.fMRI1 %in% "3429B" & !Kod.fMRI1 %in% "3175B") %>% 
+  arrange(str_rank(Kod.fMRI1))
+
+# saving for matlab
+pre.sc.data.to.MRI_no_out_cleaned$Kod.fMRI1 %>% noquote() %>% write.table("./Data/MRI_data/codes_to_process.txt",
+                                                           row.names = FALSE,
+                                                           col.names = FALSE,
+                                                           quote = FALSE)
+
+per.male_female.s1=table(pre.sc.data.to.MRI_no_out_cleaned$Gender)/length(pre.sc.data.to.MRI_no_out_cleaned$Gender) 
+
+codes_for_python <- pre.sc.data.to.MRI_no_out_cleaned$Kod.fMRI1
+merged_dat_to_python = pre.sc.data.to.MRI_no_out_cleaned
+```
+
+```{r TEQ rel, include=FALSE}
+# TEQ
+TEQ.rel.total.1 <- ufs::scaleStructure(
+   select(pre.sc.data.to.MRI_no_out_cleaned, "TEQ_1","TEQ_3","TEQ_5","TEQ_16","TEQ_2","TEQ_4","TEQ_14"),
+   digits = 2,
+   poly = TRUE,
+   samples = 5000
+ )
+
+# TEQ  
+ TEQ.rel.total.1.tab = paste0(
+   "",
+   round(TEQ.rel.total.1$output$cronbach.alpha,digits=2),
+   "," 
+   ," 95% CI[",round(TEQ.rel.total.1$intermediate$alpha$feldt$lower.ci$raw_alpha,digits=2),
+   "-",round(TEQ.rel.total.1$intermediate$alpha$feldt$upper.ci$raw_alpha,digits=2),"]")
+ TEQ.rel.omega.total.1 <- paste0(" and McDonald's ω: ",round(TEQ.rel.total.1$output$omega.psych, digits=2))
+ TEQ.rel.merged = paste0(TEQ.rel.total.1.tab, TEQ.rel.omega.total.1)
+
+```
+
+```{python quality_control_of_mages, eval=FALSE, include=FALSE}
+#reticulate::repl_python()
+
+import subprocess
+import os
+import tkinter as tk
+
+
+current_working_dir = os.getcwd()  # Get the current working directory where the script is being executed
+output_dir_name = "Data\\MRI_data"
+output_dir_path = os.path.join(current_working_dir, output_dir_name)
+
+# Paths to report folder for all analysed subjects
+reportPaths = []
+for i in r.codes_for_python:
+  reportPaths.append(os.path.join(current_working_dir,
+  output_dir_name, i, "derivatives",
+  "CAT12.8.1_2000","report"))
+  
+# Lising all file names in all subjects and than selecting only pdfs 
+pdf_files = []
+for folder_path in reportPaths:
+    file_list = os.listdir(folder_path)
+    for filename in file_list:
+        if filename.startswith('catreport') and filename.endswith('.pdf'):
+            pdf_files.append(os.path.join(folder_path, filename))
+print("we have",len(pdf_files),"pdf files to display")
+
+# Display images to check quality
+# All Images were checked starting from '03'
+display_image = False
+
+# Display one image at time
+if display_image == True:
+  os.startfile(pdf_files[0])
+elif display_image == False:
+  print("you must set 'display_image' to true if you want see images")
+  
+# 2956B (number 13) looks wierd 
+# 3175B (number 36) - high noice but otherwise seems to be ok
+# 3429B (48) - high noice but otherwise seems to be ok
+
+exit
+```
+
+```{r data export for Will}
+# Initialize the dataframe with a placeholder column (if necessary)
+xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels <- tibble(Kod.fMRI1 = pre.sc.data.to.MRI_no_out_cleaned$Kod.fMRI1)
+# Process files matching the pattern
+for (file_name in list.files("./MRI_results/Extracted_ROIs_sbm/", pattern = "ROI_Schaefer2018_600Parcels_17Networks_order_")) {
+  file_path <- paste0("./MRI_results/Extracted_ROIs_sbm/", file_name)
+  # Read the CSV file
+  xlsx_with_ROI_atlases <- read_csv(file_path)
+  # Extract suffix from the file name
+  suffix <- str_extract(file_name, "(?<=ROI_Schaefer2018_600Parcels_17Networks_order_)[^\\.]+(?=\\.csv)")
+  # Check if suffix is NA, and handle the case
+  # Rename columns with the suffix
+  names(xlsx_with_ROI_atlases) <- ifelse(names(xlsx_with_ROI_atlases) == "Kod.fMRI1", "Kod.fMRI1", paste0(names(xlsx_with_ROI_atlases), "_", suffix))
+  # Merge with the main dataframe
+  xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels <- bind_cols(xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels, xlsx_with_ROI_atlases)
+}
+
+# Merging with main df
+xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels <- xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels %>% 
+  rename(Code = "Kod.fMRI1") %>% 
+  select(!starts_with("names_")) %>% 
+  full_join(select(rename(pre.sc.data.to.MRI_no_out_cleaned, Code = Kod.fMRI1), c("Code","TEQ")))
+#......................................................................................................................................................
+# Initialize the dataframe with a placeholder column (if necessary)
+xlsx_with_ROI_atlases_merged_HCP <- tibble(Kod.fMRI1 = pre.sc.data.to.MRI_no_out_cleaned$Kod.fMRI1)
+# Process files matching the pattern
+for (file_name in list.files("./MRI_results/Extracted_ROIs_sbm/", pattern = "ROI_aparc_HCP_MMP1_")) {
+  file_path <- paste0("./MRI_results/Extracted_ROIs_sbm/", file_name)
+  # Read the CSV file
+  xlsx_with_ROI_atlases <- read_csv(file_path)
+  # Extract suffix from the file name
+  suffix <- str_extract(file_name, "(?<=ROI_aparc_HCP_MMP1_)[^\\.]+(?=\\.csv)")
+  # Rename columns with the suffix
+  names(xlsx_with_ROI_atlases) <- ifelse(names(xlsx_with_ROI_atlases) == "Kod.fMRI1", "Kod.fMRI1", paste0(names(xlsx_with_ROI_atlases), "_", suffix))
+  # Merge with the main dataframe
+  xlsx_with_ROI_atlases_merged_HCP <- bind_cols(xlsx_with_ROI_atlases_merged_HCP, xlsx_with_ROI_atlases)
+}
+
+# Merging with main df
+xlsx_with_ROI_atlases_merged_HCP <- xlsx_with_ROI_atlases_merged_HCP %>% 
+  rename(Code = "Kod.fMRI1") %>% 
+  select(!starts_with("names_")) %>% 
+  full_join(select(rename(pre.sc.data.to.MRI_no_out_cleaned, Code = Kod.fMRI1), c("Code","TEQ")))
+#......................................................................................................................................................
+# Initialize the dataframe with a placeholder column (if necessary)
+xlsx_with_ROI_atlases_merged_DK40 <- tibble(Kod.fMRI1 = pre.sc.data.to.MRI_no_out_cleaned$Kod.fMRI1)
+# Process files matching the pattern
+for (file_name in list.files("./MRI_results/Extracted_ROIs_sbm/", pattern = "ROI_aparc_DK40_")) {
+  file_path <- paste0("./MRI_results/Extracted_ROIs_sbm/", file_name)
+  # Read the CSV file
+  xlsx_with_ROI_atlases <- read_csv(file_path)
+  # Extract suffix from the file name
+  suffix <- str_extract(file_name, "(?<=ROI_aparc_DK40_)[^\\.]+(?=\\.csv)")
+  # Rename columns with the suffix
+  names(xlsx_with_ROI_atlases) <- ifelse(names(xlsx_with_ROI_atlases) == "Kod.fMRI1", "Kod.fMRI1", paste0(names(xlsx_with_ROI_atlases), "_", suffix))
+  # Merge with the main dataframe
+  xlsx_with_ROI_atlases_merged_DK40 <- bind_cols(xlsx_with_ROI_atlases_merged_DK40, xlsx_with_ROI_atlases)
+}
+
+# Merging with main df
+xlsx_with_ROI_atlases_merged_DK40 <- xlsx_with_ROI_atlases_merged_DK40 %>% 
+  rename(Code = "Kod.fMRI1") %>% 
+  select(!starts_with("names_")) %>% 
+  full_join(select(rename(pre.sc.data.to.MRI_no_out_cleaned, Code = Kod.fMRI1), c("Code","TEQ")))
+#......................................................................................................................................................
+# Initialize the dataframe with a placeholder column (if necessary)
+xlsx_with_ROI_atlases_merged_a2009s <- tibble(Kod.fMRI1 = pre.sc.data.to.MRI_no_out_cleaned$Kod.fMRI1)
+# Process files matching the pattern
+for (file_name in list.files("./MRI_results/Extracted_ROIs_sbm/", pattern = "ROI_aparc_a2009s_")) {
+  file_path <- paste0("./MRI_results/Extracted_ROIs_sbm/", file_name)
+  # Read the CSV file
+  xlsx_with_ROI_atlases <- read_csv(file_path)
+  # Extract suffix from the file name
+  suffix <- str_extract(file_name, "(?<=ROI_aparc_a2009s_)[^\\.]+(?=\\.csv)")
+  # Rename columns with the suffix
+  names(xlsx_with_ROI_atlases) <- ifelse(names(xlsx_with_ROI_atlases) == "Kod.fMRI1", "Kod.fMRI1", paste0(names(xlsx_with_ROI_atlases), "_", suffix))
+  # Merge with the main dataframe
+  xlsx_with_ROI_atlases_merged_a2009s <- bind_cols(xlsx_with_ROI_atlases_merged_a2009s, xlsx_with_ROI_atlases)
+}
+
+# Merging with main df
+xlsx_with_ROI_atlases_merged_Destrieux  <- xlsx_with_ROI_atlases_merged_a2009s %>% 
+  rename(Code = "Kod.fMRI1") %>% 
+  select(!starts_with("names_")) %>% 
+  full_join(select(rename(pre.sc.data.to.MRI_no_out_cleaned, Code = Kod.fMRI1), c("Code","TEQ")))
+#......................................................................................................................................................
+
+# Write excel files 
+xlsx_with_ROI_atlases_merged_Destrieux %>% openxlsx::write.xlsx("./MRI_results/Extracted_ROIs_sbm/Data_for_Will/xlsx_with_ROI_atlases_merged_Destrieux.xlsx")
+xlsx_with_ROI_atlases_merged_DK40 %>% openxlsx::write.xlsx("./MRI_results/Extracted_ROIs_sbm/Data_for_Will/xlsx_with_ROI_atlases_merged_DK40.xlsx")
+xlsx_with_ROI_atlases_merged_HCP %>% openxlsx::write.xlsx("./MRI_results/Extracted_ROIs_sbm/Data_for_Will/xlsx_with_ROI_atlases_merged_HCP.xlsx")
+xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels %>% openxlsx::write.xlsx("./MRI_results/Extracted_ROIs_sbm/Data_for_Will/xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels.xlsx")
+```
+
+# Code help for working in matlab
+
+```{python exporting teq_age_and, include=FALSE}
+#reticulate::repl_python()
+
+import os
+import pandas as pd
+from pandas.api.types import CategoricalDtype
+
+vars_to_extract = ["TEQ","age","Gender"]
+
+def save_column_to_file(column_name, dataframe):
+    """
+    Save a specific column from the dataframe to a text file after converting it to numeric.
+    
+    Args:
+    - column_name (str): The name of the column to be saved.
+    - dataframe (pd.DataFrame): The source dataframe.
+    
+    Returns:
+    - str: The path to the saved file.
+    """
+    file_path = f'{os.getcwd()}/Data/Behavioral_data/aggregated_data/{column_name}.txt'
+    print(f'I am saving {column_name}')
+
+    # If column is categorical, convert it to its codes
+    if isinstance(dataframe[column_name].dtype, CategoricalDtype):
+        dataframe[column_name] = dataframe[column_name].cat.codes
+    # If column has string type values, map them to codes
+    elif dataframe[column_name].dtype == 'O':  # 'O' indicates object, typically strings in pandas
+        unique_values = dataframe[column_name].unique()
+        mapping_dict = {value: idx+1 for idx, value in enumerate(unique_values)}
+        dataframe[column_name] = dataframe[column_name].map(mapping_dict)
+    else:
+        dataframe[column_name] = pd.to_numeric(dataframe[column_name], errors='coerce')
+    
+    # Save the column to the file
+    dataframe[column_name].to_csv(file_path, index=False, header=False)
+    
+    return file_path
+
+# Use the method in the loop
+generated_file_paths_method = {}
+for col in vars_to_extract:
+    generated_file_paths_method[col] = save_column_to_file(col, r.merged_dat_to_python)
+    
+
+exit
+exit
+```
+
+# This code aimed to extract anatomical images from zip files
+
+```{python Extraction_of_MRI_data, eval=FALSE, include=FALSE}
+
+#reticulate::repl_python()
+
+import os
+import zipfile
+import re
+
+# Directory path
+base_dir = 'D:/CITECH fMRI MRI data 2020'
+current_working_dir = os.getcwd()  # Get the current working directory where the script is being executed
+output_dir_name = "Data/MRI_data"
+output_dir_path = os.path.join(current_working_dir, output_dir_name)
+
+# Create the output directory if it doesn't exist
+if not os.path.exists(output_dir_path):
+    os.mkdir(output_dir_path)
+
+# Regular expression pattern for directories starting with four digits followed by a letter
+pattern = r'^\d{4}[A-Za-z]'
+
+# Iterate through all the .zip files in the base directory
+for filename in os.listdir(base_dir):
+    if filename.endswith(".zip"):
+        filepath = os.path.join(base_dir, filename)
+        
+        with zipfile.ZipFile(filepath, 'r') as zip_ref:
+            # Check each file within the zip
+            for name in zip_ref.namelist():
+                dir_name = os.path.basename(os.path.dirname(name))
+                
+                # Check if the directory matches the pattern
+                if re.match(pattern, dir_name):
+                    zip_ref.extract(name, output_dir_path)
+                # Check if the name contains 'Anat' and its basename starts with 'ANAT-HiRes'
+                elif 'Anat' in name.split('/') and os.path.basename(name).startswith("ANAT-HiRes"):
+                    zip_ref.extract(name, output_dir_path)
+
+print(f"Extraction completed to {output_dir_path}")
+
+exit
+```
+
+## Participants
+
+Screening of the missing values indicated that behavioral data from `r teq.mis.with.MRI` (`r percent.teq.miss`%) respondents were missing. Consequently, these few respondents were removed from a dataset listwise. Quality assessment results indicated that no respondent would fill in the questionnaire in an extremely short time. Outlier screening indicated that `r nrow(pre.sc.data.to.MRI.out) - nrow(pre.sc.data.to.MRI_no_out)` respondent answered all items in empathy questionnaire in the same way Therefore, this respondent was removed from analysis. We also removed respondents with missing MRI data (*n* = `r nrow(pre.sc.data.to.MRI_no_out) - nrow(pre.sc.data.to.MRI_no_out_cleaned_no_MRI_miss)`). Finally, the MRI images, specifically T1 weighted scans, underwent a visual quality check. `r nrow(pre.sc.data.to.MRI_no_out_cleaned_no_MRI_miss) - nrow(pre.sc.data.to.MRI_no_out_cleaned)`  scans were discarded due to quality issues, such as missing sections of the frontal lobe. This resulted in a final number of participants: `r nrow(pre.sc.data.to.MRI_no_out_cleaned)` (Age: *M* = `r mean(pre.sc.data.to.MRI_no_out_cleaned$age, na.rm = T) %>% round(digits = 2)`, range `r paste0(min(pre.sc.data.to.MRI_no_out_cleaned$age,na.rm = T),"-",max(pre.sc.data.to.MRI_no_out_cleaned$age,na.rm = T))`, *SD* = `r sd(pre.sc.data.to.MRI_no_out_cleaned$age, na.rm = T) %>% round(digits = 2)`; Females: `r round(per.male_female.s1[["Female"]]*100,digits = 2)`%).
+
+<!-- First question was, whether it make sense to let intercepts to vary theoretically and it seems it does - it can be assumed that when degree of cortical thickness in e.g. anterior insula is 0 mm (e.g. due to brain tumor), degree of empathy would still vary across participants -->
+
+```{r LME_assumptions_testing, warning=TRUE, include=FALSE}
+# merging Schaffer atlas with behavioral data: 
+pre.sc.data.to.MRI_no_out_cleaned <- pre.sc.data.to.MRI_no_out_cleaned %>% 
+  full_join(rename(xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels, Kod.fMRI1 = Code)) 
+
+# Exploration of normality assumtion in outcome variable
+norm_TEQ <- pre.sc.data.to.MRI_no_out_cleaned$TEQ %>% shapiro.test()
+#pre.sc.data.to.MRI_no_out_cleaned$TEQ %>% hist()
+
+# linearity
+# Left insula
+pre.sc.data.to.MRI_no_out_cleaned %>% 
+  ggplot(aes(y = TEQ, x=l17Networks_LH_DefaultB_PFCv_7_thickness))+
+  geom_point()+
+  geom_smooth()
+# There seems to the a non-linear relationship
+# ...................................................................................................
+# Right insula
+pre.sc.data.to.MRI_no_out_cleaned %>% 
+  ggplot(aes(y = TEQ, x=r17Networks_RH_SalVentAttnB_Ins_2_thickness))+
+  geom_point()+
+  geom_smooth()
+# There seems to the a no relationship
+# ...................................................................................................
+# Left ACC
+pre.sc.data.to.MRI_no_out_cleaned %>% 
+  ggplot(aes(y = TEQ, x=l17Networks_LH_ContB_PFCmp_1_thickness))+
+  geom_point()+
+  geom_smooth()
+# There seems to be negative linear relationship
+# ...................................................................................................
+
+```
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!-- Anterior left insula (L_AI) -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+```{r Linear_mixed_effects_model_Left_Insula, include=FALSE}
+
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::Fitting linear regression::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::.::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+# fitting a baseline model
+lm_model_left_insula <- lm(TEQ ~ l17Networks_LH_DefaultB_PFCv_7_thickness + age + Gender, pre.sc.data.to.MRI_no_out_cleaned)
+
+# assumptions checking:
+# Autocorrelation of residuals:
+DescTools::DurbinWatsonTest(formula = lm_model_left_insula) # seems ok 
+
+# Homegeneity of variances:
+car::ncvTest(lm_model_left_insula) # seems ok
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::Fitting Linear Mixed effect model:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+# Fit a linear mixed effect model with 
+lme_model_left_insula <- nlme::lme(TEQ ~ l17Networks_LH_DefaultB_PFCv_7_thickness + age + Gender, random = list(~1|Kod.fMRI1), data = pre.sc.data.to.MRI_no_out_cleaned, method = "ML")
+
+
+# Model assumptions
+#"""""""""""""""""""""""""""""""""""""""""
+#Check for linearity
+random_effect_id_l_insula_TEQ_linearity <-plot(resid(lme_model_left_insula),#extract the residuals
+                pre.sc.data.to.MRI_no_out_cleaned$TEQ)#specify original y variable
+
+sjPlot::plot_model(lme_model_left_insula, type='diag')
+# normality of residuals (according to both graphs) seems to be ok
+# homogeneity of variances seems to be ok
+
+# but we will keep in mind that violation of parametric assumptions into some degree is not a big problem: https://doi.org/10.1111/2041-210X.13434
+#"""""""""""""""""""""""""""""""""""""""""
+# model fit:
+broom.mixed::glance(lme_model_left_insula)
+# model coefficients
+broom.mixed::tidy(lme_model_left_insula, conf.int = TRUE, effects = "fixed") %>% mutate(p.value = format_p(p.value))
+# summary of results
+lme_model_left_insula %>% summary() # StdDev - there is no high variability among participants scores
+
+# Variance explained by fixed, random effect and both
+# .................................................
+# ICC
+# random_effect_time_l_insula_TEQ_cic <- performance::icc(lme_model_left_insula) # approximately x percent of variation in TEQ scores is at the individual level. For a some reason, this could not be calculated. 
+# random_effect_time_l_insula_TEQ_cic
+# R2
+random_effect_time_l_insula_TEQ_R2 <-  MuMIn::r.squaredGLMM(lme_model_left_insula) # we dont have predictor that 0 values of R2m are ok
+random_effect_time_l_insula_TEQ_R2
+# Rsm = marginal R2 stands for variation explained by fixed effect
+# Rsc = conditional R2 stands for variation explained by both fixed and random effect
+
+# examples are here:
+# https://pmarchand1.github.io/ECL7102/notes_cours/11E-Mixed_models_Part1.html
+# https://bookdown.org/animestina/phd_july_19/simple-linear-model-and-mixed-methods.html#multilevel-modelling-with-random-intercepts-and-slopes
+#===================================================================================================================================================.
+
+# Compare models in anova
+nlme::anova.lme(lm_model_left_insula, lme_model_left_insula)
+
+# making df tidy
+lme_model_left_insula_tidy <-  broom.mixed::tidy(
+  lme_model_left_insula, conf.int = TRUE, effects = "fixed") 
+
+lme_model_left_insula %>% summary()
+
+df_python =pre.sc.data.to.MRI_no_out_cleaned
+```
+
+<!-- Python version just to try -->
+
+```{python non_linear_realtionships_L_AI, eval=FALSE, include=FALSE}
+# Due to a bug in a code, there is need to "manually" save the plot using this code (run a chunk function) but after there is need to turn it off. Otherwise knitting process will hrow an error. The description of the bug is depicted here: https://github.com/rstudio/rstudio/issues/13840
+
+#reticulate::repl_python()
+
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pandas as pd
+
+df = r.df_python
+
+X = df['l17Networks_LH_DefaultB_PFCv_7_thickness'].values
+Y = df['TEQ'].values
+
+# Function to calculate BIC
+def calculate_bic(y, y_pred, k):
+    n = len(y)
+    rss = np.sum((y - y_pred) ** 2)
+    bic = n * np.log(rss / n) + k * np.log(n)
+    return bic
+
+# Performing regression analysis and plotting for polynomial models up to fourth degree
+models = ['Linear', 'Quadratic', 'Cubic', 'Quartic']
+bics = []
+
+plt.figure(figsize=(20, 5))
+
+for i, degree in enumerate([1, 2, 3, 4]):
+    # Fit model
+    coeffs = np.polyfit(X, Y, degree)
+    model = np.poly1d(coeffs)
+
+    # Make predictions
+    X_line = np.linspace(min(X), max(X), 100)
+    Y_pred = model(X_line)
+
+    # Calculate BIC
+    Y_model_pred = model(X)
+    bic = calculate_bic(Y, Y_model_pred, degree + 1)
+    bics.append(bic)
+
+    # Plotting
+    plt.subplot(1, 4, i + 1)
+    sns.scatterplot(x=X, y=Y, label='Data')
+    plt.plot(X_line, Y_pred, color='red', label=f'{models[i]} Fit')
+    plt.title(f'{models[i]} Model (BIC: {bic:.2f})')
+    plt.xlabel('l17Networks_LH_DefaultB_PFCv_7_thickness')
+    plt.ylabel('TEQ')
+    plt.legend()
+
+plt.tight_layout()
+# Save the figure instead of showing it
+plt.savefig("regression_models.png")
+
+# Print BIC values for each model
+print("BIC values for each model:", bics)
+
+# Assuming bics is the list of BIC values for each model
+best_model_index = np.argmin(bics)  # Index of the model with the lowest BIC
+best_model_degree = best_model_index + 1  # Degrees start from 1 (linear)
+
+# Fit the best model
+best_model_coeffs = np.polyfit(X, Y, best_model_degree)
+
+# Display the coefficients
+print(f"Coefficients of the Best-Fitting Model (Degree {best_model_degree}):")
+print(best_model_coeffs)
+
+# Coefficients of the quadratic model
+a = -19.22980289
+b = 97.17926217
+
+# Calculating the x-coordinate of the vertex
+x_vertex = -b / (2 * a)
+# position on x axis where TEQ reaches its peek
+x_vertex
+
+exit
+
+```
+
+<!-- Trying non-linear associations using linear regression -->
+
+```{r non_linear_relationship_lm_AI, include=FALSE}
+
+# Define a function to calculate BIC (Bayesian Information Criterion)
+# calculate_bic <- function(y, y_pred, k) {
+#     n <- length(y)                       # Number of observations
+#     rss <- sum((y - y_pred) ^ 2)         # Residual sum of squares
+#     bic <- n * log(rss / n) + k * log(n) # BIC calculation formula; K = number of parameters
+#     return(bic)
+# }
+
+# Rename columns in the dataset for clarity
+df_with_renamed_columns_left_insula <- pre.sc.data.to.MRI_no_out_cleaned %>%  # Added suffix _left_insula
+    rename(CorticalThickness = l17Networks_LH_DefaultB_PFCv_7_thickness, 
+           EmpathyScore = TEQ)
+
+# Initialize arrays to store model names and their corresponding BICs
+models_left_insula <- c('Linear', 'Quadratic', 'Cubic', 'Quartic')  # Added suffix _left_insula
+bics_left_insula <- numeric(length(models_left_insula))  # Adjusted to models_left_insula
+
+# Prepare a list to store plot objects for each model
+plots_list_left_insula_left_insula <- list()  # Added suffix _left_insula
+
+# Prepare a tibble to store model results
+model_results_left_insula <- tibble(Model = character(),  # Added suffix _left_insula
+                        coefficient = numeric(), 
+                        standard_error = numeric(), 
+                        t_value = numeric(), 
+                        p_value = numeric(), 
+                        BIC = numeric())
+
+# Loop through each polynomial degree (1 to 4) to fit models and plot
+for (i in 1:4) {
+    # Fit a polynomial regression model of degree i
+    model_fit_left_insula <- lm(EmpathyScore ~ poly(CorticalThickness, i, raw = TRUE), data = df_with_renamed_columns_left_insula)  # Added suffix _left_insula
+    
+    # Make predictions using the fitted model
+    df_with_renamed_columns_left_insula$PredictedEmpathyScore <- predict(model_fit_left_insula, newdata = df_with_renamed_columns_left_insula)  # Adjusted to model_fit_left_insula
+    
+    # Calculate BIC for the fitted model
+    bics_left_insula[i] <- BIC(model_fit_left_insula)  # Adjusted to model_fit_left_insula
+    
+    # Get the summary of the model
+    model_summary_left_insula <- summary(model_fit_left_insula)  # Added suffix _left_insula
+    
+# Determine the index for the slope coefficient based on the model degree
+if (i == 1) {
+    slope_index_left_insula <- 2 # Linear model - second coefficient
+} else if (i == 2) {
+    slope_index_left_insula <- 3 # Quadratic model - third coefficient
+} else if (i == 3) {
+    slope_index_left_insula <- 4 # Cubic model - fourth coefficient
+} else {
+    slope_index_left_insula <- 5 # Quartic model - fifth coefficient
+}
+    
+    max_coef <- model_summary_left_insula$coefficients[slope_index_left_insula, "Estimate"]  # Adjusted to model_summary_left_insula and slope_index_left_insula
+    max_se <- model_summary_left_insula$coefficients[slope_index_left_insula, "Std. Error"]  # Adjusted to model_summary_left_insula and slope_index_left_insula
+    max_t_value <- model_summary_left_insula$coefficients[slope_index_left_insula, "t value"]  # Adjusted to model_summary_left_insula and slope_index_left_insula
+    max_p_value <- model_summary_left_insula$coefficients[slope_index_left_insula, "Pr(>|t|)"]  # Adjusted to model_summary_left_insula and slope_index_left_insula
+    
+    # Add the model results to the tibble
+    model_results_left_insula <- rbind(model_results_left_insula, tibble(Model = paste(models_left_insula[i]),  # Adjusted to model_results_left_insula and models_left_insula
+                                                 coefficient = max_coef, 
+                                                 standard_error = max_se,
+                                                 t_value = max_t_value,
+                                                 p_value = max_p_value,
+                                                 BIC = bics_left_insula[i])) %>% mutate(across(!c("Model","p_value","BIC"), ~round(., 2))) %>% mutate(p_value = as.numeric(p_value)) %>% mutate(p_value = round(p_value, 3))
+    
+    # Plot the data and the fitted model
+    plots_list_left_insula_left_insula[[i]] <- ggplot(df_with_renamed_columns_left_insula, aes(x = CorticalThickness, y = EmpathyScore)) +  # Adjusted to df_with_renamed_columns_left_insula and plots_list_left_insula_left_insula
+        geom_point() +
+        geom_line(aes(y = PredictedEmpathyScore), color = "red") +
+        labs(title = paste(models_left_insula[i], "Model (BIC:", round(bics_left_insula[i], 2), ")"),  # Adjusted to models_left_insula and bics_left_insula
+             x = "Cortical Thickness", y = "Empathy Score")
+}
+
+# Print the model results tibble
+# print(model_results_left_insula)  # Adjusted to model_results_left_insula
+
+# Additional code for best model and quadratic model specifics
+best_model_index_left_insula <- which.min(bics_left_insula)  # Adjusted to bics_left_insula
+best_model_degree_left_insula <- best_model_index_left_insula  # Adjusted to best_model_index_left_insula
+
+best_model_fit_left_insula <- lm(EmpathyScore ~ poly(CorticalThickness, best_model_degree_left_insula, raw = TRUE), data = df_with_renamed_columns_left_insula)  # Adjusted to best_model_degree_left_insula and df_with_renamed_columns_left_insula
+
+cat("Coefficients of the Best-Fitting Model (Degree", best_model_degree_left_insula, "):\n")  # Adjusted to best_model_degree_left_insula
+print(coef(best_model_fit_left_insula))  # Adjusted to best_model_fit_left_insula
+
+if (best_model_degree_left_insula == 2) {  # Adjusted to best_model_degree_left_insula
+    b <- coef(best_model_fit_left_insula)[2]  # Adjusted to best_model_fit_left_insula
+    a <- coef(best_model_fit_left_insula)[3]  # Adjusted to best_model_fit_left_insula
+    
+    x_vertex_left_insula <- -b / (2 * a)  # Added suffix _left_insula
+    cat("Position on X axis where Empathy Score reaches its peak:", x_vertex_left_insula, "\n")  # Adjusted to x_vertex_left_insula
+}
+
+#.-------------------------------------------------------------------------------------------------------------d
+# Adding suffix to the table object
+ITT_tab_model_results_left_insula = model_results_left_insula %>% 
+  flextable::flextable() %>%
+  flextable::footnote(i = 1, j = 1:3,
+                      value = flextable::as_paragraph(( c("Note. BIC = Bayesian information criterion"))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary table 1: Model fit of multiple regression analysis using non-linear terms for prediction degree of empathy based on cortical thickness in left insula", props = fp_text_default(font.family = "Times New Roman"))
+    ), word_stylename = "Table Caption"
+  ) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme()
+
+```
+
+<!-- Trying non-linear associations using lme -->
+
+```{r non_linear_relationship_nlm_AI}
+# Define a function to calculate BIC (Bayesian Information Criterion)
+# This function remains unchanged as it's a generic function definition
+# calculate_bic <- function(y, y_pred, k) {
+#     n <- length(y)                       # Number of observations
+#     rss <- sum((y - y_pred) ^ 2)         # Residual sum of squares
+#     bic <- n * log(rss / n) + k * log(n) # BIC calculation formula; K = number of parameters
+#     return(bic)
+# }
+
+# Rename columns in the dataset for clarity
+# Adding suffix to the dataframe object
+df_with_renamed_columns_nlm_insula_left <- pre.sc.data.to.MRI_no_out_cleaned %>%
+    rename(CorticalThickness = l17Networks_LH_DefaultB_PFCv_7_thickness, 
+           EmpathyScore = TEQ)
+
+# Initialize arrays to store model names and their corresponding BICs
+# The names of these objects are generic and do not need the suffix
+models <- c('Linear', 'Quadratic', 'Cubic', 'Quartic')
+bics <- numeric(length(models))
+
+# Prepare a tibble to store model results
+# Adding suffix to the tibble object
+model_results_nlm_insula_left <- tibble(model_name = character(), 
+                                        coefficient = numeric(), 
+                                        standard_error = numeric(), 
+                                        t_value = numeric(), 
+                                        p_value = numeric(), 
+                                        bic_value = numeric())
+
+# Adding suffix to the list object
+broom_BIC_nlm_insula_left = list()
+  
+# Loop through each polynomial degree (1 to 4) to fit models and calculate statistics
+for (i in 1:4) {
+    # Fit a mixed-effects model of degree i
+    # Using the renamed dataframe with the suffix
+    model_formula <- as.formula(paste("EmpathyScore ~ poly(CorticalThickness, ", i, ", raw = TRUE) + age + Gender"))
+    model_fit_nlm_insula_left <- nlme::lme(model_formula, random = list(~1 | Kod.fMRI1), 
+                                          data = df_with_renamed_columns_nlm_insula_left, method = "ML")
+    
+    broom_BIC_nlm_insula_left[[models[[i]]]] = broom.mixed::glance(model_fit_nlm_insula_left)
+    
+    # Make predictions using the fitted model
+    # Adding suffix to the predicted column in the dataframe
+    df_with_renamed_columns_nlm_insula_left$PredictedEmpathyScore_nlm_insula_left <- predict(model_fit_nlm_insula_left, newdata = df_with_renamed_columns_nlm_insula_left)
+    
+    # Calculate BIC for the fitted model
+    bics[i] <- BIC(model_fit_nlm_insula_left)
+    
+    # Get the summary of the model
+    model_summary_nlm_insula_left <- summary(model_fit_nlm_insula_left)
+    
+    # Access fixed effects
+    fixed_effects_nlm_insula_left <- model_summary_nlm_insula_left$tTable
+    
+# Determine the index for the slope coefficient based on the model degree
+if (i == 1) {
+    slope_index_nlm_insula_left <- 2 # Linear model - second coefficient
+} else if (i == 2) {
+    slope_index_nlm_insula_left <- 3 # Quadratic model - third coefficient
+} else if (i == 3) {
+    slope_index_nlm_insula_left <- 4 # Cubic model - fourth coefficient
+} else {
+    slope_index_nlm_insula_left <- 5 # Quartic model - fifth coefficient
+}
+    
+    max_coef_nlm_insula_left <- fixed_effects_nlm_insula_left[slope_index_nlm_insula_left, "Value"]
+    max_se_nlm_insula_left <- fixed_effects_nlm_insula_left[slope_index_nlm_insula_left, "Std.Error"]
+    max_t_value_nlm_insula_left <- fixed_effects_nlm_insula_left[slope_index_nlm_insula_left, "t-value"]
+    max_p_value_nlm_insula_left <- fixed_effects_nlm_insula_left[slope_index_nlm_insula_left, "p-value"]
+    
+    # Add the model results to the tibble
+    # Using the tibble with the suffix
+    model_results_nlm_insula_left <- rbind(model_results_nlm_insula_left, tibble(Model = paste(models[i]),
+                                                                                coefficient = max_coef_nlm_insula_left, 
+                                                                                standard_error = max_se_nlm_insula_left,
+                                                                                t_value = max_t_value_nlm_insula_left,
+                                                                                p_value = max_p_value_nlm_insula_left,
+                                                                                BIC = bics[i])) %>% mutate(across(!c("Model","p_value","BIC"), ~round(., 2))) %>% mutate(p_value = as.numeric(p_value)) %>% mutate(p_value = round(p_value, 3))
+}
+
+# Attempt to bind rows using a more general method
+# Modified code to include the name of each tibble in the rows
+# Adding suffix to the modified object
+broom_BIC_modified_nlm_insula_left <- do.call(rbind, lapply(names(broom_BIC_nlm_insula_left), function(name) {
+    broom_BIC_nlm_insula_left[[name]] %>%
+        mutate(
+          term = name,  # Add the name of the tibble
+          logLik = as.numeric(logLik),  # Ensure logLik is numeric
+        )
+}))
+
+#.-------------------------------------------------------------------------------------------------------------d
+# Adding suffix to the table object
+ITT_tab_nlm_insula_left = model_results_nlm_insula_left %>% 
+  flextable::flextable() %>%
+  flextable::footnote(i = 1, j = 1:3,
+                      value = flextable::as_paragraph(( c("Note. BIC = Bayesian information criterion"))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary table 2: Model fit of non-linear mixed effect model predicting degree of empathy based on cortical thickness in left insula", props = fp_text_default(font.family = "Times New Roman"))
+    ), word_stylename = "Table Caption"
+  ) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme()
+
+
+```
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!-- Anterior right insula (L_AI) -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- Trying non-linear associations using lme in right insula -->
+
+```{r Linear_mixed_effects_model_Right_Insula, include=FALSE}
+# fitting a baseline model
+lm_model_right_insula <- lm(TEQ ~ r17Networks_RH_SalVentAttnB_Ins_2_thickness + age + Gender, pre.sc.data.to.MRI_no_out_cleaned)
+
+# assumptions checking:
+# Autocorrelation of residuals:
+DescTools::DurbinWatsonTest(formula = lm_model_right_insula) # seems ok 
+
+# Homegeneity of variances:
+car::ncvTest(lm_model_right_insula) # seems ok
+
+# Fit a linear mixed effect model with 
+lme_model_right_insula <- nlme::lme(TEQ ~ r17Networks_RH_SalVentAttnB_Ins_2_thickness + age + Gender, random = list(~1|Kod.fMRI1), data = pre.sc.data.to.MRI_no_out_cleaned, method = "REML")
+
+# making df tidy
+lme_model_right_insula_tidy <-  broom.mixed::tidy(
+  lme_model_right_insula, conf.int = T) 
+
+# Compare models in anova
+nlme::anova.lme(lm_model_right_insula, lme_model_right_insula)
+
+lme_model_right_insula %>% summary()
+```
+
+<!-- Trying non-linear associations using linear regression -->
+
+```{r non_linear_relationship_lm_AI_2, include=FALSE}
+
+# Define a function to calculate BIC (Bayesian Information Criterion)
+# calculate_bic <- function(y, y_pred, k) {
+#     n <- length(y)                       # Number of observations
+#     rss <- sum((y - y_pred) ^ 2)         # Residual sum of squares
+#     bic <- n * log(rss / n) + k * log(n) # BIC calculation formula; K = number of parameters
+#     return(bic)
+# }
+
+# Rename columns in the dataset for clarity
+df_with_renamed_columns_right_insula <- pre.sc.data.to.MRI_no_out_cleaned %>%  # Added suffix _right_insula
+    rename(CorticalThickness = r17Networks_RH_SalVentAttnB_Ins_2_thickness, 
+           EmpathyScore = TEQ)
+
+# Initialize arrays to store model names and their corresponding BICs
+models_right_insula <- c('Linear', 'Quadratic', 'Cubic', 'Quartic')  # Added suffix _right_insula
+bics_right_insula <- numeric(length(models_right_insula))  # Adjusted to models_right_insula
+
+# Prepare a list to store plot objects for each model
+plots_list_right_insula_right_insula <- list()  # Added suffix _right_insula
+
+# Prepare a tibble to store model results
+model_results_right_insula <- tibble(Model = character(),  # Added suffix _right_insula
+                        coefficient = numeric(), 
+                        standard_error = numeric(), 
+                        t_value = numeric(), 
+                        p_value = numeric(), 
+                        BIC = numeric())
+
+# Loop through each polynomial degree (1 to 4) to fit models and plot
+for (i in 1:4) {
+    # Fit a polynomial regression model of degree i
+    model_fit_right_insula <- lm(EmpathyScore ~ poly(CorticalThickness, i, raw = TRUE), data = df_with_renamed_columns_right_insula)  # Added suffix _right_insula
+    
+    # Make predictions using the fitted model
+    df_with_renamed_columns_right_insula$PredictedEmpathyScore <- predict(model_fit_right_insula, newdata = df_with_renamed_columns_right_insula)  # Adjusted to model_fit_right_insula
+    
+    # Calculate BIC for the fitted model
+    bics_right_insula[i] <- BIC(model_fit_right_insula)  # Adjusted to model_fit_right_insula
+    
+    # Get the summary of the model
+    model_summary_right_insula <- summary(model_fit_right_insula)  # Added suffix _right_insula
+    
+    # Determine the index for the slope coefficient based on the model degree
+    if (i == 1) {
+    slope_index_right_insula <- 2 # Linear model - second coefficient
+    } else if (i == 2) {
+    slope_index_right_insula <- 3 # Quadratic model - third coefficient
+    } else if (i == 3) {
+    slope_index_right_insula <- 4 # Cubic model - fourth coefficient
+    } else {
+    slope_index_right_insula <- 5 # Quartic model - fifth coefficient
+    }
+    
+    max_coef <- model_summary_right_insula$coefficients[slope_index_right_insula, "Estimate"]  # Adjusted to model_summary_right_insula and slope_index_right_insula
+    max_se <- model_summary_right_insula$coefficients[slope_index_right_insula, "Std. Error"]  # Adjusted to model_summary_right_insula and slope_index_right_insula
+    max_t_value <- model_summary_right_insula$coefficients[slope_index_right_insula, "t value"]  # Adjusted to model_summary_right_insula and slope_index_right_insula
+    max_p_value <- model_summary_right_insula$coefficients[slope_index_right_insula, "Pr(>|t|)"]  # Adjusted to model_summary_right_insula and slope_index_right_insula
+    
+    # Add the model results to the tibble
+    model_results_right_insula <- rbind(model_results_right_insula, tibble(Model = paste(models_right_insula[i]),  # Adjusted to model_results_right_insula and models_right_insula
+                                                 coefficient = max_coef, 
+                                                 standard_error = max_se,
+                                                 t_value = max_t_value,
+                                                 p_value = max_p_value,
+                                                 BIC = bics_right_insula[i])) %>% mutate(across(!c("Model","p_value","BIC"), ~round(., 2))) %>% mutate(p_value = as.numeric(p_value)) %>% mutate(p_value = round(p_value, 3))  # Adjusted to bics_right_insula
+    
+    # Plot the data and the fitted model
+    plots_list_right_insula_right_insula[[i]] <- ggplot(df_with_renamed_columns_right_insula, aes(x = CorticalThickness, y = EmpathyScore)) +  # Adjusted to df_with_renamed_columns_right_insula and plots_list_right_insula_right_insula
+        geom_point() +
+        geom_line(aes(y = PredictedEmpathyScore), color = "red") +
+        labs(title = paste(models_right_insula[i], "Model (BIC:", round(bics_right_insula[i], 2), ")"),  # Adjusted to models_right_insula and bics_right_insula
+             x = "Cortical Thickness", y = "Empathy Score")
+}
+
+# Print the model results tibble
+# print(model_results_right_insula)  # Adjusted to model_results_right_insula
+
+# Additional code for best model and quadratic model specifics
+best_model_index_right_insula <- which.min(bics_right_insula)  # Adjusted to bics_right_insula
+best_model_degree_right_insula <- best_model_index_right_insula  # Adjusted to best_model_index_right_insula
+
+best_model_fit_right_insula <- lm(EmpathyScore ~ poly(CorticalThickness, best_model_degree_right_insula, raw = TRUE), data = df_with_renamed_columns_right_insula)  # Adjusted to best_model_degree_right_insula and df_with_renamed_columns_right_insula
+
+cat("Coefficients of the Best-Fitting Model (Degree", best_model_degree_right_insula, "):\n")  # Adjusted to best_model_degree_right_insula
+print(coef(best_model_fit_right_insula))  # Adjusted to best_model_fit_right_insula
+
+if (best_model_degree_right_insula == 2) {  # Adjusted to best_model_degree_right_insula
+    b <- coef(best_model_fit_right_insula)[2]  # Adjusted to best_model_fit_right_insula
+    a <- coef(best_model_fit_right_insula)[3]  # Adjusted to best_model_fit_right_insula
+    
+    x_vertex_right_insula <- -b / (2 * a)  # Added suffix _right_insula
+    cat("Position on X axis where Empathy Score reaches its peak:", x_vertex_right_insula, "\n")  # Adjusted to x_vertex_right_insula
+}
+
+#.-------------------------------------------------------------------------------------------------------------d
+# Adding suffix to the table object
+ITT_model_results_right_insula = model_results_right_insula %>% 
+  flextable::flextable() %>%
+  flextable::footnote(i = 1, j = 1:3,
+                      value = flextable::as_paragraph(( c("Note. BIC = Bayesian information criterion"))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary table 3: Results of multiple regression analysis using non-linear terms for prediction degree of empathy based on cortical thickness in right insula", props = fp_text_default(font.family = "Times New Roman"))
+    ), word_stylename = "Table Caption"
+  ) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme()
+
+```
+
+<!-- Trying non-linear associations using lme -->
+
+```{r non_linear_relationship_nlm_AI_2}
+# Define a function to calculate BIC (Bayesian Information Criterion)
+# This function remains unchanged as it's a generic function definition
+# calculate_bic <- function(y, y_pred, k) {
+#     n <- length(y)                       # Number of observations
+#     rss <- sum((y - y_pred) ^ 2)         # Residual sum of squares
+#     bic <- n * log(rss / n) + k * log(n) # BIC calculation formula; K = number of parameters
+#     return(bic)
+# }
+
+# Rename columns in the dataset for clarity
+# Adding suffix to the dataframe object
+df_with_renamed_columns_nlm_insula_right <- pre.sc.data.to.MRI_no_out_cleaned %>%
+    rename(CorticalThickness = r17Networks_RH_SalVentAttnB_Ins_2_thickness, 
+           EmpathyScore = TEQ)
+
+# Initialize arrays to store model names and their corresponding BICs
+# The names of these objects are generic and do not need the suffix
+models <- c('Linear', 'Quadratic', 'Cubic', 'Quartic')
+bics <- numeric(length(models))
+
+# Prepare a tibble to store model results
+# Adding suffix to the tibble object
+model_results_nlm_insula_right <- tibble(model_name = character(), 
+                                        coefficient = numeric(), 
+                                        standard_error = numeric(), 
+                                        t_value = numeric(), 
+                                        p_value = numeric(), 
+                                        bic_value = numeric())
+
+# Adding suffix to the list object
+broom_BIC_nlm_insula_right = list()
+  
+# Loop through each polynomial degree (1 to 4) to fit models and calculate statistics
+for (i in 1:4) {
+    # Fit a mixed-effects model of degree i
+    # Using the renamed dataframe with the suffix
+    model_formula <- as.formula(paste("EmpathyScore ~ poly(CorticalThickness, ", i, ", raw = TRUE) + age + Gender"))
+    model_fit_nlm_insula_right <- nlme::lme(model_formula, random = list(~1 | Kod.fMRI1), 
+                                          data = df_with_renamed_columns_nlm_insula_right, method = "ML")
+    
+    broom_BIC_nlm_insula_right[[models[[i]]]] = broom.mixed::glance(model_fit_nlm_insula_right)
+    
+    # Make predictions using the fitted model
+    # Adding suffix to the predicted column in the dataframe
+    df_with_renamed_columns_nlm_insula_right$PredictedEmpathyScore_nlm_insula_right <- predict(model_fit_nlm_insula_right, newdata = df_with_renamed_columns_nlm_insula_right)
+    
+    # Calculate BIC for the fitted model
+    bics[i] <- BIC(model_fit_nlm_insula_right)
+    
+    # Get the summary of the model
+    model_summary_nlm_insula_right <- summary(model_fit_nlm_insula_right)
+    
+    # Access fixed effects
+    fixed_effects_nlm_insula_right <- model_summary_nlm_insula_right$tTable
+    
+    # Determine the index for the slope coefficient in case of a linear model
+    if (i == 1) {
+        slope_index_nlm_insula_right <- 2 # Linear model - second coefficient
+    } else if (i == 2) {
+        slope_index_nlm_insula_right <- 3 # Quadratic model - third coefficient
+    } else if (i == 3) {
+        slope_index_nlm_insula_right <- 4 # Cubic model - fourth coefficient
+    } else {
+        slope_index_nlm_insula_right <- 5 # Quartic model - fifth coefficient
+    }
+    
+    max_coef_nlm_insula_right <- fixed_effects_nlm_insula_right[slope_index_nlm_insula_right, "Value"]
+    max_se_nlm_insula_right <- fixed_effects_nlm_insula_right[slope_index_nlm_insula_right, "Std.Error"]
+    max_t_value_nlm_insula_right <- fixed_effects_nlm_insula_right[slope_index_nlm_insula_right, "t-value"]
+    max_p_value_nlm_insula_right <- fixed_effects_nlm_insula_right[slope_index_nlm_insula_right, "p-value"]
+    
+    # Add the model results to the tibble
+    # Using the tibble with the suffix
+    model_results_nlm_insula_right <- rbind(model_results_nlm_insula_right, tibble(Model = paste(models[i]),
+                                                                                coefficient = max_coef_nlm_insula_right, 
+                                                                                standard_error = max_se_nlm_insula_right,
+                                                                                t_value = max_t_value_nlm_insula_right,
+                                                                                p_value = max_p_value_nlm_insula_right,
+                                                                                BIC = bics[i])) %>% mutate(across(!c("Model","p_value","BIC"), ~round(., 2))) %>% mutate(p_value = as.numeric(p_value)) %>% mutate(p_value = round(p_value, 3))
+}
+
+# Attempt to bind rows using a more general method
+# Modified code to include the name of each tibble in the rows
+# Adding suffix to the modified object
+broom_BIC_modified_nlm_insula_right <- do.call(rbind, lapply(names(broom_BIC_nlm_insula_right), function(name) {
+    broom_BIC_nlm_insula_right[[name]] %>%
+        mutate(
+          term = name,  # Add the name of the tibble
+          logLik = as.numeric(logLik),  # Ensure logLik is numeric
+        )
+}))
+
+#.-------------------------------------------------------------------------------------------------------------d
+# Adding suffix to the table object
+ITT_model_results_nlm_insula_right = model_results_nlm_insula_right %>% 
+  flextable::flextable() %>%
+  flextable::footnote(i = 1, j = 1:3,
+                      value = flextable::as_paragraph(( c("Note. BIC = Bayesian information criterion"))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary table 4: Model fit of non-linear mixed effect model predicting degree of empathy based on cortical thickness in right insula", props = fp_text_default(font.family = "Times New Roman"))
+    ), word_stylename = "Table Caption"
+  ) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme()
+
+
+```
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!------------------------------------------------------------------------------------------->
+
+<!-- Anterior right insula (L_AI) -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+<!-- -------------------------------------------------------------------------------------- -->
+
+```{r Linear_mixed_effects_model_Lef_Acc, include=FALSE}
+# fitting a baseline model
+lm_model_left_acc <- lm(TEQ ~ l17Networks_LH_ContB_PFCmp_1_thickness + age + Gender, pre.sc.data.to.MRI_no_out_cleaned)
+
+# assumptions checking:
+# Autocorrelation of residuals:
+DescTools::DurbinWatsonTest(formula = lm_model_left_acc) # seems ok 
+
+# Homegeneity of variances:
+car::ncvTest(lm_model_left_acc) # seems ok
+
+# Fit a linear mixed effect model with 
+lme_model_left_acc <- nlme::lme(TEQ ~ l17Networks_LH_ContB_PFCmp_1_thickness + age + Gender, random = list(~1|Kod.fMRI1), data = pre.sc.data.to.MRI_no_out_cleaned, method = "REML")
+
+library(lme4)
+edited_thickness <- pre.sc.data.to.MRI_no_out_cleaned %>% 
+  mutate(thickness = l17Networks_LH_DefaultB_PFCv_7_thickness,
+         subject_id = Kod.fMRI1)
+
+lmer_model_left_acc_lme4<- lme4::lmer(TEQ ~ thickness + age + Gender + (1|subject_id), data = edited_thickness, REML = TRUE,  control=lmerControl(check.nobs.vs.nlev = "ignore",
+     check.nobs.vs.rankZ = "ignore",
+     check.nobs.vs.nRE="ignore"))
+
+
+# making df tidy
+lme_model_left_acc_tidy <-  broom.mixed::tidy(
+  lme_model_left_acc, conf.int = T) 
+
+# Compare models in anova
+nlme::anova.lme(lm_model_left_acc, lme_model_left_acc)
+
+lme_model_left_acc %>% summary()
+```
+
+<!-- Trying non-linear associations using linear regression in left ACC -->
+
+```{r non_linear_relationship_lm_acc, include=FALSE}
+
+# Formula is here: https://utstat.toronto.edu/reid/sta2101f/oct5.pdf
+# Define a function to calculate BIC (Bayesian Information Criterion)
+
+#calculate_bic_acc_left <- function(y, y_pred, k) {
+#    n <- length(y)                       # Number of observations
+#    rss <- sum((y - y_pred) ^ 2)         # Residual sum of squares
+#    bic <- n * log(rss / n) + k * log(n) # BIC calculation formula; K = number of parameters
+#    return(bic)
+#}
+
+# Rename columns in the dataset for clarity
+df_with_renamed_columns_acc_left <- pre.sc.data.to.MRI_no_out_cleaned %>%
+    rename(CorticalThickness_acc_left = l17Networks_LH_ContB_PFCmp_1_thickness, 
+           EmpathyScore_acc_left = TEQ)
+
+# Initialize arrays to store model names and their corresponding BICs
+models_acc_left <- c('Linear', 'Quadratic', 'Cubic', 'Quartic')
+bics_acc_left <- numeric(length(models_acc_left))
+
+# Prepare a list to store plot objects for each model
+plots_list_acc_left <- list()
+
+# Prepare a tibble to store model results
+model_results_acc_left <- tibble(model_name = character(), 
+                        coefficient = numeric(), 
+                        standard_error = numeric(), 
+                        t_value = numeric(), 
+                        p_value = numeric(), 
+                        bic_value = numeric())
+
+# Loop through each polynomial degree (1 to 4) to fit models and plot
+for (i in 1:4) {
+    # Fit a polynomial regression model of degree i
+    model_fit_acc_left <- lm(EmpathyScore_acc_left ~ poly(CorticalThickness_acc_left, i, raw = TRUE), data = df_with_renamed_columns_acc_left)
+    
+    # Make predictions using the fitted model
+    df_with_renamed_columns_acc_left$PredictedEmpathyScore_acc_left <- predict(model_fit_acc_left, newdata = df_with_renamed_columns_acc_left)
+    
+    # Calculate BIC for the fitted model
+    bics_acc_left[i] <- BIC(model_fit_acc_left)
+    
+    # Get the summary of the model
+    model_summary_acc_left <- summary(model_fit_acc_left)
+    
+ 
+    # Determine the index for the slope coefficient based on the model degree
+if (i == 1) {
+    slope_index_acc_left <- 2 # Linear model - second coefficient
+} else if (i == 2) {
+    slope_index_acc_left <- 3 # Quadratic model - third coefficient
+} else if (i == 3) {
+    slope_index_acc_left <- 4 # Cubic model - fourth coefficient
+} else {
+    slope_index_acc_left <- 5 # Quartic model - fifth coefficient
+}
+    
+    max_coef_acc_left <- model_summary_acc_left$coefficients[slope_index_acc_left, "Estimate"]
+    max_se_acc_left <- model_summary_acc_left$coefficients[slope_index_acc_left, "Std. Error"]
+    max_t_value_acc_left <- model_summary_acc_left$coefficients[slope_index_acc_left, "t value"]
+    max_p_value_acc_left <- model_summary_acc_left$coefficients[slope_index_acc_left, "Pr(>|t|)"]
+    
+    # Add the model results to the tibble
+    model_results_acc_left <- rbind(model_results_acc_left, tibble(Model = paste(models_acc_left[i]),
+                                                 coefficient = max_coef_acc_left, 
+                                                 standard_error = max_se_acc_left,
+                                                 t_value = max_t_value_acc_left,
+                                                 p_value = max_p_value_acc_left,
+                                                 BIC = bics_acc_left[i])) %>% mutate(across(!c("Model","p_value","BIC"), ~round(., 2))) %>% mutate(p_value = as.numeric(p_value)) %>% mutate(p_value = round(p_value, 3))
+    
+    # Plot the data and the fitted model
+    plots_list_acc_left[[i]] <- ggplot(df_with_renamed_columns_acc_left, aes(x = CorticalThickness_acc_left, y = EmpathyScore_acc_left)) +
+        geom_point() +
+        geom_line(aes(y = PredictedEmpathyScore_acc_left), color = "red") +
+        labs(title = paste(models_acc_left[i], "Model (BIC:", round(bics_acc_left[i], 2), ")"),
+             x = "Cortical Thickness", y = "Empathy Score")
+}
+
+# Print the model results tibble
+# print(model_results_acc_left)
+
+# Additional code for best model and quadratic model specifics
+best_model_index_acc_left <- which.min(bics_acc_left)
+best_model_degree_acc_left <- best_model_index_acc_left 
+
+best_model_fit_acc_left <- lm(EmpathyScore_acc_left ~ poly(CorticalThickness_acc_left, best_model_degree_acc_left, raw = TRUE), data = df_with_renamed_columns_acc_left)
+
+cat("Coefficients of the Best-Fitting Model (Degree", best_model_degree_acc_left, "):\n")
+print(coef(best_model_fit_acc_left))
+
+if (best_model_degree_acc_left == 2) {
+    b_acc_left <- coef(best_model_fit_acc_left)[2]
+    a_acc_left <- coef(best_model_fit_acc_left)[3]
+    
+    x_vertex_acc_left <- -b_acc_left / (2 * a_acc_left)
+    cat("Position on X axis where Empathy Score reaches its peak:", x_vertex_acc_left, "\n")
+}
+
+#.-------------------------------------------------------------------------------------------------------------.
+ITT_model_results_acc_left= model_results_acc_left %>% 
+  flextable::flextable() %>%
+  flextable::footnote(i = 1, j = 1:3,
+                      value = flextable::as_paragraph(( c("Note. BIC = Bayesian information criterion, ACC = Anterior Cingulate Cortex"))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary table 5: Results of multiple linear regression predicting degree of empathy based on cortical thickness in left ACC", props = fp_text_default(font.family = "Times New Roman"))
+    ), word_stylename = "Table Caption"
+  ) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme()
+#.-------------------------------------------------------------------------------------------------------------.
+```
+
+<!-- Trying non-linear associations in ACC using lme -->
+
+```{r non_linear_relationship_nlm_acc}
+# Formula is here: https://utstat.toronto.edu/reid/sta2101f/oct5.pdf
+# Define a function to calculate BIC (Bayesian Information Criterion)
+# This function takes the actual values (y), predicted values (y_pred), 
+# and the number of parameters (k) to calculate the BIC.
+# calculate_bic_nlme_acc_left <- function(y, y_pred, k) {
+#     n <- length(y)                       # Number of observations
+#     rss <- sum((y - y_pred) ^ 2)         # Residual sum of squares
+#     bic <- n * log(rss / n) + k * log(n) # BIC calculation formula; K = number of parameters
+#     return(bic)
+# }
+
+# Rename columns in the dataset for clarity
+# This renames specific columns in the dataset for easier understanding and manipulation.
+df_with_renamed_columns_nlme_acc_left <- pre.sc.data.to.MRI_no_out_cleaned %>%
+    rename(CorticalThickness = l17Networks_LH_ContB_PFCmp_1_thickness, 
+           EmpathyScore = TEQ)
+
+# Initialize arrays to store model names and their corresponding BICs
+# Arrays to keep track of different models and their BIC values.
+models_nlme_acc_left <- c('Linear', 'Quadratic', 'Cubic', 'Quartic')
+bics_nlme_acc_left <- numeric(length(models_nlme_acc_left))
+
+# Prepare a tibble to store model results
+# This tibble will hold various statistics from the model fitting process.
+model_results_nlme_acc_left <- tibble(model_name = character(), 
+                                      coefficient = numeric(), 
+                                      standard_error = numeric(), 
+                                      t_value = numeric(), 
+                                      p_value = numeric(), 
+                                      bic_value = numeric())
+
+# List to store model summaries from 'broom.mixed' package.
+broom_BIC_nlme_acc_left = list()
+  
+# Loop through each polynomial degree (1 to 4) to fit models and calculate statistics
+# This loop fits mixed-effects models of different polynomial degrees and computes their statistics.
+for (i in 1:4) {
+    # Fit a mixed-effects model of degree i
+    model_formula <- as.formula(paste("EmpathyScore ~ poly(CorticalThickness, ", i, ", raw = TRUE) + age + Gender"))
+    model_fit_nlme_acc_left <- nlme::lme(model_formula, random = list(~1 | Kod.fMRI1), 
+                                         data = df_with_renamed_columns_nlme_acc_left, method = "ML")
+    
+    broom_BIC_nlme_acc_left[[models_nlme_acc_left[[i]]]] = broom.mixed::glance(model_fit_nlme_acc_left)
+    
+    # Make predictions using the fitted model
+    df_with_renamed_columns_nlme_acc_left$PredictedEmpathyScore <- predict(model_fit_nlme_acc_left, newdata = df_with_renamed_columns_nlme_acc_left)
+    
+    # Calculate BIC for the fitted model
+    bics_nlme_acc_left[i] <- BIC(model_fit_nlme_acc_left)
+    
+    # Get the summary of the model
+    model_summary_nlme_acc_left <- summary(model_fit_nlme_acc_left)
+    
+    # Access fixed effects
+    fixed_effects_nlme_acc_left <- model_summary_nlme_acc_left$tTable
+    
+    # Determine the index of the slope based on model degree
+    if (i == 1) {
+        slope_index_left_acc <- 2 # Linear model - second coefficient
+    } else if (i == 2) {
+        slope_index_left_acc <- 3 # Quadratic model - third coefficient
+    } else if (i == 3) {
+        slope_index_left_acc <- 4 # Cubic model - fourth coefficient
+    } else {
+        slope_index_left_acc <- 5 # Quartic model - fifth coefficient
+    }
+    
+    max_coef <- fixed_effects_nlme_acc_left[slope_index_left_acc, "Value"]
+    max_se <- fixed_effects_nlme_acc_left[slope_index_left_acc, "Std.Error"]
+    max_t_value <- fixed_effects_nlme_acc_left[slope_index_left_acc, "t-value"]
+    max_p_value <- fixed_effects_nlme_acc_left[slope_index_left_acc, "p-value"]
+    
+    # Add the model results to the tibble
+    model_results_nlme_acc_left <- rbind(model_results_nlme_acc_left, tibble(Model = paste(models_nlme_acc_left[i]),
+                                                                             coefficient = max_coef, 
+                                                                             standard_error = max_se,
+                                                                             t_value = max_t_value,
+                                                                             p_value = max_p_value,
+                                                                             BIC = bics_nlme_acc_left[i])) %>% mutate(across(!c("Model","p_value","BIC"), ~round(., 2))) %>% mutate(p_value = as.numeric(p_value)) %>% mutate(p_value = round(p_value, 3))
+}
+
+# Combine the results from different models into a single data frame
+# This code combines the summaries of different models into a single data frame.
+broom_BIC_modified_nlme_acc_left <- do.call(rbind, lapply(names(broom_BIC_nlme_acc_left), function(name) {
+    broom_BIC_nlme_acc_left[[name]] %>%
+        mutate(
+          term = name,  # Add the name of the tibble
+          logLik = as.numeric(logLik),  # Ensure logLik is numeric
+        )
+}))
+
+
+#.-------------------------------------------------------------------------------------------------------------.
+# op_section <- prop_section(type = "continuous")
+# close_section <- prop_section(
+#     page_size = page_size(orient = "landscape", width = 15, height = 15),
+#     type = "continuous")
+# 
+# sect_properties <- prop_section(
+#   page_size = page_size(width = 22.2/1.54, height = 25/2.54, orient = "portrait"),
+#   type = "continuous",
+#   page_margins = page_mar())
+
+ITT_model_results_nlme_acc_left= model_results_nlme_acc_left %>% 
+  flextable::flextable() %>%
+  flextable::footnote(i = 1, j = 1:3,
+                      value = flextable::as_paragraph(( c("Note. BIC = Bayesian information criterion, ACC = Anterior Cingulate Cortex"))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary table 6: Results of non-linear mixed effect model predicting degree of empathy based on cortical thickness in left ACC", props = fp_text_default(font.family = "Times New Roman"))
+    ), word_stylename = "Table Caption"
+  ) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme()
+#.-------------------------------------------------------------------------------------------------------------.
+
+```
+
+## Measures
+
+Toronto Empathy Questionnaire (TEQ)
+
+  In this study, Cronbach's α was `r TEQ.rel.merged`.
+
+## Statistical analysis
+
+In the first step, we checked abnormalities in TEQ score using the Median Absolute Deviation (MAD) method and found `r length(out_MAD.1$outliers)` outliers. However, checking these outlying values did not suggest that study subjects would respond to questionnaire items in the same way. For this reason, these subjects were not excluded from the dataset. Although the Shapiro-Wilk test indicated that TEQ scores are not normally distributed (*W* = `r round(norm_TEQ$statistic[[1]], 2)`, `r format_p(norm_TEQ$p.value[[1]])`), visual inspection of the histogram suggested that TEQ data are not highly skewed or kurtotic. For this reason, we used parametric methods to test the hypotheses of this study.
+    In the first step of our analysis, we compared sociodemographic groups in their empathy level. Nonetheless, due to the heterogeneity of variances across certain sociodemographic groups, we utilized robust versions of parametric tests for group comparisons. Next, we performed a correlation analysis between ROIs empathy and age using the Pearson correlation coefficient. In the next step, our analysis focused on hypothesis testing. The Linear Mixed Effect (LME) models were used to test the study hypotheses. The definition of the LME model is depicted in the equation below.
+
+```{r echo=FALSE, message=FALSE, warning=FALSE}
+equatiomatic::extract_eq(lmer_model_left_acc_lme4)
+```
+
+In this equation, $\operatorname{TEQ}{i}$ is the dependent variable, while $\alpha{j[i]}$ represents individual-specific intercepts. $\gamma_{0}^{\alpha}$ denotes the baseline, $\gamma_{1}^{\alpha}$ the effect of cortical thickness, $\gamma_{2}^{\alpha}$ the effect of age, and $\gamma_{3}^{\alpha}$ the effect of female gender. These parameters are applied across subjects, indexed by $j$ from 1 to $J$. Checking of statistical assumptions of the LME models suggested that there might be not linear relationships between cortical thickness and empathy. For this reason, after testing the hypoth-eses using a linear model, we fitted non-linear mixed effect models containing 1) quadratic, 2) cubic, and 3) quartic terms. Consequently, these models were compared using BIC to select the best-fitting model.
+
+**Predicting degree of empathy from cortical measures: Machine Learning (ML) analysis using Sparse Partially Least Squares regression (SPLS)**
+ 
+  In the further step, we aimed to predict empathy scores from morphometric measures such as sulcus depth, gyrification, and cortical thickness. In more detail, we used the Schafer cortical atlas to extract mean values of sulcus depth, gyrification, and cortical thickness from each neural area. Next, we used these values to predict the degree of empathy. To predict the degree of empathy from morphometric measures, we used Spharse Partial Least Squares Regression (SPLSR), which is suitable for handling the multicollinearity often found in morphometric measures.
+  Prior to fitting PLSR models, morphometric data were standardized, variables with zero or near zero variance were removed, and variables were scaled. To select the appropriate number of components in SPLSR, we first tried to fit SPLSR models with a varying number of components. Next, we used the BIC to identify the optimal number of components for our PLSR models. As the number of features in our SPLSR models was relatively large (around 600), selecting only the most relevant features was necessary. The feature selection was done using the Leave-One-Out (LOO) cross-validation method. In LOO cross-validation, the model is trained multiple times, each time leaving out one participant from the training set and using it as the test set. This is particularly suitable with respect to the present study sample size because it maximizes the amount of data used for training while still allowing for validation. After the optimal number of features in each of the cortical measures was found, we built the three SPLSR models (for thickness, depth, and gyrification) and used them for the prediction of empathy degree. We used LOO cross-validation not only for feature selection but also for assessing each model's effectiveness on data it has not been trained with. During this process, we measured the models' accuracy by calculating three key statistics: the Root Mean Square Error of Prediction (RMSEP), R², and the cross-validated coefficient of determination (Q²). 
+  Finally, we evaluated each model’s performance using the coefficient of determination (R2) and conducted a variable importance analysis in the final model. This step helped identify the most significant predictors, aligning with advanced practices in machine learning for effective predictive modeling and insightful interpretation, particularly in neuroimaging studies (Varoquaux & Thirion, 2014). The R statistical software (version 4.3.0; R Core Team, 2020) and Python 3 (Van Rossum & Drake, 2009) were used for most statistical analysis. 
+
+# Results
+
+### Socio-demographic differences, correlation analysis and hypotheses testing
+
+  Socio-demographic testing indicated that most participants had a university education, were not married, were female, and were religious. Wilcoxon test indicated that there is a significant difference between males and females in empathy scores. Further details can be found in Table \@ref(tab:socdemtab).
+
+```{r socio_demographic_testing, include=FALSE}
+source("./R_scripts/mult.g.comp.R")
+soc_dem_tab = mult.g.comp(outcome.var = c("TEQ"),
+                              groups = c("Gender","Religiosity","Education","Family_status"),short_results = FALSE,
+                              df = pre.sc.data.to.MRI_no_out_cleaned)
+```
+
+```{r}
+library(officedown)
+op_section <- prop_section(type = "continuous")
+close_section <- prop_section(
+    page_size = page_size(orient = "landscape", width = 13, height = 12),
+    type = "continuous")
+
+block_section(op_section)
+```
+
+```{r socdemtab,  echo=FALSE}
+apa_table(soc_dem_tab, caption = "Socio-demographic characteristics of participants",
+          note = "TEQ = Toronto Empathy Questionnaire, M = mean, SD = Standard Deviation, n = number of participants") 
+```
+
+<!-- Correlation table -->
+
+```{r correlation table, include=FALSE}
+variab.cor.data=pre.sc.data.to.MRI_no_out_cleaned %>% 
+  rename(
+    Left_insula = l17Networks_LH_DefaultB_PFCv_7_thickness,
+    Right_insula = r17Networks_RH_SalVentAttnB_Ins_2_thickness,
+    Left_ACC = l17Networks_LH_ContB_PFCmp_1_thickness,
+  ) %>% 
+  select(c("TEQ","age","Left_insula","Right_insula","Left_ACC"))
+
+# recode variables to numeric
+variab.cor.data = variab.cor.data %>% 
+  mutate_all(as.numeric) %>% 
+  as.matrix()
+
+iter.cor.teq.fin.data=corx::corx(variab.cor.data, method = "pearson", triangle = "lower", describe = c(M = mean, SD = sd), stars = c(0.05, 0.01, 0.001),note = "M = mean, SD = standard devation")
+
+# create vector of rownames
+row.nam.cor.tab=rownames(iter.cor.teq.fin.data$apa)
+
+iter.cor.teq.fin.data$apa = iter.cor.teq.fin.data$apa %>% 
+  as.data.frame() %>%   
+  mutate("M(SD)" = paste0(M," (",SD,")")) %>% 
+  select(!c("M","SD")) %>% 
+  as.data.frame(row.names = row.nam.cor.tab)
+```
+
+```{r suplementary_material_1_carating, include=FALSE}
+op_section <- prop_section(type = "continuous")
+close_section <- prop_section(
+    page_size = page_size(orient = "landscape", width = 15, height = 15),
+    type = "continuous")
+
+sect_properties <- prop_section(
+  page_size = page_size(width = 22.2/1.54, height = 100/2.54, orient = "portrait"),
+  type = "continuous",
+  page_margins = page_mar())
+
+ITT_tab_cor_tab = iter.cor.teq.fin.data$apa %>% as_tibble(rownames = "Variables") %>% 
+  flextable::flextable() %>%
+  flextable::footnote(i = 1, j = 1:5,
+                      value = flextable::as_paragraph(( c("Note. * p < 0.05; ** p < 0.01; *** p < 0.001; SD = standard deviation, M = mean, TEQ = Toronto Empathy Questionnaire, ACC = Anterior Cingulate Cortex, Pearson correlation coefficient was used."))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary table 1: Correlation table depicting associations between empathy, cortical thickness of surface neural areas and age", props = fp_text_default(font.family = "Times New Roman"))
+    ), word_stylename = "Table Caption"
+  ) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme()
+
+if (dir.exists("Supplementary_materials") == FALSE) {
+  dir.create("Supplementary_materials")
+}
+
+# save to word
+flextable::save_as_docx(ITT_tab_cor_tab,
+                        path = "Supplementary_materials/Supplementary_Material_2.docx", pr_section = sect_properties)
+```
+
+## Regions of Interest analysis: association between cortical thickness and empathy
+
+  Using linear mixed effect models, it was revealed that contrary to our Hypothesis (H1), there was a significant negative association between the cortical thickness of the left insula and empathy score: *b* = `r round(filter(lme_model_left_insula_tidy, term == "l17Networks_LH_DefaultB_PFCv_7_thickness")$estimate,digits = 2)`; 95% CI [`r round(filter(lme_model_left_insula_tidy, term == "l17Networks_LH_DefaultB_PFCv_7_thickness")$conf.low,digits = 2)`, `r round(filter(lme_model_left_insula_tidy, term == "l17Networks_LH_DefaultB_PFCv_7_thickness")$conf.high,digits = 2)`]; SE = `r round(filter(lme_model_left_insula_tidy, term == "l17Networks_LH_DefaultB_PFCv_7_thickness")$std.error,digits = 2)`; `r format_p(filter(lme_model_left_insula_tidy, term ==  "l17Networks_LH_DefaultB_PFCv_7_thickness")$p.value)`. In contrast with our second hypothesis, there was no significant association between right insula and cortical thickness: *b* = `r round(filter(lme_model_right_insula_tidy, term == "r17Networks_RH_SalVentAttnB_Ins_2_thickness")$estimate,digits = 3)`; 95% CI [`r round(filter(lme_model_right_insula_tidy, term == "r17Networks_RH_SalVentAttnB_Ins_2_thickness")$conf.low,digits = 2)`, `r round(filter(lme_model_right_insula_tidy, term == "r17Networks_RH_SalVentAttnB_Ins_2_thickness")$conf.high,digits = 2)`]; SE = `r round(filter(lme_model_right_insula_tidy, term == "r17Networks_RH_SalVentAttnB_Ins_2_thickness")$std.error,digits = 2)`; `r format_p(filter(lme_model_right_insula_tidy, term == "r17Networks_RH_SalVentAttnB_Ins_2_thickness")$p.value)`. Finally, contrary to our third hypothesis, there was a significant negative association between cortical thickness in the left ACC and empathy: *b* = `r round(filter(lme_model_left_acc_tidy, term == "l17Networks_LH_ContB_PFCmp_1_thickness")$estimate,digits = 3)`; 95% CI [`r round(filter(lme_model_left_acc_tidy, term == "l17Networks_LH_ContB_PFCmp_1_thickness")$conf.low,digits = 2)`, `r round(filter(lme_model_left_acc_tidy, term == "l17Networks_LH_ContB_PFCmp_1_thickness")$conf.high,digits = 2)`]; SE = `r round(filter(lme_model_left_acc_tidy, term == "l17Networks_LH_ContB_PFCmp_1_thickness")$std.error,digits = 2)`; `r format_p(filter(lme_model_left_acc_tidy, term == "l17Networks_LH_ContB_PFCmp_1_thickness")$p.value)`. The neural localization of these areas is depicted in Figure \ \@ref(fig:NeuralDepictionofRegionsofInterest) below. 
+
+```{r NeuralDepictionofRegionsofInterest, fig.cap="from left - neural localization of the left insula, the right insula and the left ACC", height=4.5, fig.width=5, warning=FALSE, essage=FALSE}
+knitr::include_graphics("./MRI_results/neural_image.png")
+```
+
+In the further step, we tested relationships between cortical thickness of these three areas and empathy using non-linear statistical models. It was revealed that in the left ACC, non-linear models did not outperform linear model in predicting empathy based on cortical thick-ness (see Supplementary material 1).  However, in the left insula, the quadratic model outperformed the linear model in predicting the degree of empathy (Figure\ \@ref(fig:NonLinearEffectsPlot) and Supplementary Material 1). In the same neural area, more complex models such as cubic or quartic did not predicted degree of empathy well (Figure\ \@ref(fig:NonLinearEffectsPlot)). In right insula, no significant effect was found in any of non-linear models (Supplementary Material 1).
+
+```{r NonLinearEffectsPlot, fig.cap="Fit of different model terms (linear, quadratic, cubic, quartic) in the left insula", fig.height=8.5, fig.width=4.5, warning=FALSE, essage=FALSE}
+# Display all plots in a grid layout
+cowplot::plot_grid(plotlist = plots_list_left_insula_left_insula, ncol = 1)
+```
+*Note*. BIC = Bayesian Information Criterion
+
+
+## Predicting degree of empathy form cortical measures: Machine Learning (ML) analysis using Sparse Partially Least Squares regression (SPLS) 
+
+
+
+```{r selecting_number_of_components_by_BIC, include=FALSE}
+pre_sc_data_to_MRI_no_out_cleaned_for_ML <- pre.sc.data.to.MRI_no_out_cleaned %>% 
+  select(!ends_with(c("Gender", "age", "Education", "Family_status", "Religiosity", 
+"church", "code", "TEQ_1", "TEQ_2", "TEQ_3", "TEQ_4", "TEQ_5", 
+"TEQ_6", "TEQ_7", "TEQ_8", "TEQ_9", "TEQ_10", "TEQ_11", "TEQ_12", 
+"TEQ_13", "TEQ_14", "TEQ_15", "TEQ_16", "status", "source", "Nationality", 
+"narodnost_jina", "questionnaire_started", "questionnaire_finished", 
+"duration", "Jmeno", "Příjmení", "Datum.fMRI", "Datum.oxytocin", 
+"jedli.před.hormony?", "Zkumavky", "Inf.souhl", "Rozhovor.po.fMRI", 
+"Foto.emocí", "Odměna.dohodou", "Domluvit.stipendium", "rnuf", 
+"Kontakt.přes", "Telefon", "E-mail", "Kod.fMRI1", "Kod.fMRI.2", 
+"Pozn.")))
+
+if (dir.exists("Supplementary_materials/Figures") == FALSE) {
+  print("Creating directory: Supplementary_materials/Figures")
+  dir.create("Supplementary_materials/Figures")
+}
+
+# Define the column patterns to iterate over
+column_patterns <- c("depth", "gyrification", "thickness")
+
+# Initialize an empty tibble to store the best model information for each pattern
+best_models <- tibble(Pattern = character(), BestNComp = integer(), BIC = numeric())
+
+# Initialize an empty list to store BIC values for plotting
+bic_plot_data <- list()
+
+# Loop over each pattern
+for(pattern in column_patterns) {
+    # Select columns based on the current pattern and TEQ using dplyr's select and contains functions
+    data_subset <- pre_sc_data_to_MRI_no_out_cleaned_for_ML %>%
+        select(contains(pattern), TEQ)
+    
+    print(paste("Standarditation of vars"))
+    data_subset <- data_subset %>% 
+      preProcess(method =  c("zv", "nzv", "center", "scale")) %>% 
+      predict(data_subset)
+      
+    # Set the maximum number of components as the minimum between the number of predictors and observations
+    max_ncomp <- min(ncol(data_subset) - 1, nrow(data_subset) - 1)
+    
+    # Check if we have enough data to perform PLS with at least one component
+    if (max_ncomp >= 1) {
+        # Define the tuning grid for the PLS model
+        tune_grid <- expand.grid(ncomp = 1:max_ncomp)
+        
+        # Fit the PLS models and calculate BIC for each model using a for loop
+        bic_values <- numeric(length = max_ncomp)
+        for (i in 1:max_ncomp) {
+          print(paste("Extracting info from", i, "component", "in", pattern))
+            pls_fit <- plsr(TEQ ~ ., data = data_subset, ncomp = i)
+            RSS <- sum(pls_fit$residuals^2)
+            n <- nrow(data_subset)
+            k <- pls_fit$ncomp
+            bic_values[i] <- n * log(RSS/n) + k * log(n)
+        }
+
+        # Combine the number of components and BIC values into a data frame
+        bic_df <- data.frame(ncomp = 1:max_ncomp, BIC = bic_values, Pattern = pattern)
+        
+        # Find the model with the lowest BIC
+        best_model <- bic_df %>%
+            filter(BIC == min(BIC))
+        
+        # Add the best model information to the tibble
+        best_models <- best_models %>%
+            add_row(Pattern = pattern, BestNComp = best_model$ncomp, BIC = best_model$BIC)
+        
+        # Add BIC values to the list for plotting
+        bic_plot_data[[pattern]] <- bic_df
+    } else {
+        warning(paste("Not enough data to fit PLS model for pattern:", pattern))
+    }
+}
+
+# Combine all BIC data frames into one for plotting
+bic_plot_df <- bind_rows(bic_plot_data)
+
+# Plot the BIC values
+bic_plot <- ggplot(bic_plot_df, aes(x = ncomp, y = BIC, color = Pattern)) +
+    geom_point() +
+    geom_line() +
+    facet_wrap(~ Pattern, scales = "free_y") +
+    labs(title = "Supplementary Figure 1: BIC values for PLS Models Across cortical measures",
+         x = "Number of PLS Components",
+         y = "BIC value") +
+    theme_minimal()
+
+ggsave("./Supplementary_materials/Figures/bic_plot.svg", plot = bic_plot, device = "svg", height=6.5, width=7, units = "in", dpi = 320)
+
+# Print the best models
+print(best_models)
+```
+
+```{r PLS_no_cross_validation_final, message=FALSE, warning=FALSE, include=FALSE}
+# Load the data from Excel file
+# file <- './MRI_results/Extracted_ROIs_sbm/Data_for_Will/xlsx_with_ROI_atlases_merged_Schaefer2018_600Parcels.xlsx'
+# dat_to_test <- readxl::read_excel(file) %>% relocate(TEQ, .before = 2) 
+# dat_to_test <- dat_to_test %>% .[2:1808]
+
+if (file.exists("./Data/to_fast_knit.RData") & Fast_knit == TRUE) {
+  load("./Data/to_fast_knit.RData")
+  print(paste("Fast knitting...."))
+  } else {
+  
+# Define the column patterns to iterate over
+column_patterns <- c("thickness", "gyrification","depth")  # Features to select for the model
+
+# Initialize a list to store models' overall performance
+r2_oberve_predicted <- list()                  # Empty list to hold overall model performance
+models_coeff <- list() # for models coeffitients
+component_loadings <- list() # for models coeffitients
+overall_models_performance <- list()
+pls_sparse_plots <- list()
+# dat <- pre_sc_data_to_MRI_no_out_cleaned_for_ML
+
+# Loop over each pattern
+for(pattern in column_patterns) {
+  
+  print(paste("Running",pattern))
+  
+  dat = pre_sc_data_to_MRI_no_out_cleaned_for_ML %>% dplyr::select(contains(pattern) | ends_with("TEQ"))  # Select relevant features
+  # Preprocess the data: remove zero and near-zero variance features, and center and scale the data
+  preproc <- preProcess(select(dat, -TEQ), method = c("zv", "nzv", "center", "scale"))
+  dat <- predict(preproc, dat)
+  
+  # Tuning the model to find the optimal keepX
+  splsda_model <- mixOmics::tune.spls(dplyr::select(dat, -TEQ),
+                                      dat$TEQ,
+                                      validation = "loo",
+                                      #folds = 10, 
+                                      measure = "R2", 
+                                      #nrepeat = 10,
+                                      mode = "regression",
+                                      ncomp = 1, 
+                                      test.keepX = seq(5, (ncol(dat)-1), by = 1),
+                                      progressBar = TRUE)
+  
+  # Building the final Sparse PLS model with the determined optimal keepX
+  final_spls_model <- mixOmics::spls(dplyr::select(dat, -TEQ), dat$TEQ, 
+                                     ncomp = 1,
+                                     max.iter = 2000,
+                                     keepX = splsda_model$choice.keepX,
+  )
+  
+  # Predicting with the final model
+  predicted_values <- predict(final_spls_model, newdata = dplyr::select(dat, -TEQ))
+  
+  # Evaluating model performance
+  model_perf <- mixOmics::perf(final_spls_model, validation = c("loo"))
+  
+  model_performance_tibble <- tibble(RMSEP =  model_perf$measures$RMSEP$summary$mean, 
+                                     R2 =  model_perf$measures$R2$summary$mean,
+                                     Q2 = model_perf$measures$Q2.total$summary$mean)
+  
+  overall_models_performance[[pattern]] <- model_performance_tibble
+  
+  # Saving coef from each modality for plotting purpouses
+  models_coeff[[pattern]] <-  predicted_values$B.hat %>% 
+    as.data.frame() %>% 
+    as.matrix() %>%
+    as_tibble(rownames = "Neural_area") %>% 
+    rename(Regression_coeffitient = Y.dim1) %>%
+    mutate(Regression_coeffitient = round(Regression_coeffitient, digits = 6)) %>%
+    mutate(Regression_coeffitient = sort(desc(Regression_coeffitient))) 
+  
+  # Saving component loadings 
+  component_loadings[[pattern]] <- final_spls_model$loadings$X %>% 
+    as_tibble(rownames = "Neural_area") 
+  
+  # Assuming the predictions are in the first slice of the first dimension of the 'predict' array
+  actual_predicted_values <- predicted_values$predict[, 1, 1]
+  
+  # Calculating R squared
+  observed_values <- dat$TEQ
+  ss_total <- sum((observed_values - mean(observed_values))^2)
+  ss_residual <- sum((observed_values - actual_predicted_values)^2)
+  r_squared <- 1 - (ss_residual / ss_total)
+  r_squared
+  
+  dat_gg <- data.frame(Observed = dat$TEQ, Predicted = actual_predicted_values)
+  pls_sparse_plots[[pattern]] <- ggplot(dat_gg, aes(x = Observed, y = Predicted)) +
+    geom_point() +
+    geom_smooth(method = lm, color = "blue", se = FALSE) +
+    labs(x = 'Observed', y = 'Predicted', title = sprintf('R-squared = %1.2f', r_squared)) +
+    theme_minimal() +
+    theme(panel.grid.major = element_line(color = "grey80"))
+  
+  
+  r2_oberve_predicted[[pattern]] <- r_squared
+  
+  }
+
+overall_models_performance_merged_tibble <-  overall_models_performance %>% bind_rows(.id = "Measure")
+#.........................................................................
+
+}
+```
+
+  Results revealed that the lowest BIC value across all cortical measures had a model with a single component (Supplementary Figure 1). For this reason, one component was used to fit all PLS regressions. Model performance evaluation indicated that the sulcal depth and gyrification most strongly predicted the degree of empathy in participants. In more detail, approximately 75% percent of participants scores were predicted by sulcal depth and gyrification index. Other cortical measures, such as thickness, predicted empathy scores to a lower degree. Figure\ \@ref(fig:RsquaredPlot) depicts the relationship between predicted values by the model and observed empathy scores in participants using sulcus depth as a predictor. Cross-validation using LOO further revealed that sulcal depth is superior to gyrification in predicting the degree of empathy on unseen data, where approximately 30% of participants' scores could be predicted by sulcus depth of cortical areas. Using sulcal depth, empathy can be predicted with precision of `r round(select(filter(overall_models_performance_merged_tibble, R2 == max(R2)),RMSEP)[[1]], digits = 2)` empathy score (Supplementary Material 1).
+
+```{r RsquaredPlot, fig.cap= "relationship between predicted values by the model and observed  values in TEQ score using sulus depth for prediction", fig.height=4.5, fig.width=5, warning=FALSE, essage=FALSE}
+pls_sparse_plots$depth
+```
+
+```{python saving_intensities_from_XML_file, include=FALSE}
+#reticulate::repl_python()
+
+import xml.etree.ElementTree as ET  # Import the ElementTree module for XML parsing
+import csv  # Import the csv module for CSV file operations
+
+print("Reading Schafer 2018 atlas from SPM directory")
+
+# Path to your XML file
+xml_file_path = os.path.join(os.getcwd(), "Atlases", "labels_cat12_Schaefer2018_600Parcels_17Networks_order.xml")
+
+# Path to the output CSV file
+csv_file_path = os.path.join(os.getcwd(),"Atlases","Derivatives","XML_intensities.csv")  # Replace with your desired path for the output CSV file
+
+# Parse the XML file
+tree = ET.parse(xml_file_path)  # Parses the XML file into an ElementTree object
+root = tree.getroot()  # Gets the root element of the XML tree
+
+# Open a CSV file for writing
+with open(csv_file_path, mode='w', newline='', encoding='utf-8') as csv_file:
+    # Create a CSV writer object
+    csv_writer = csv.writer(csv_file)
+
+    # Write the header to the CSV file
+    csv_writer.writerow(['Intensity', 'Name'])
+
+    # Iterate over all 'label' elements in the XML tree
+    for label in root.findall('.//label'):
+        # Find and extract the text from the 'index' element
+        index = label.find('index').text
+        # Find and extract the text from the 'name' element
+        name = label.find('name').text
+        # Write the extracted data to the CSV file
+        csv_writer.writerow([index, name])
+
+# Print a confirmation message
+print(f"Data has been written to {csv_file_path}")
+
+exit
+
+```
+
+```{python Saving_MNI_coordinates_with_intensities, include=FALSE}
+#reticulate::repl_python()
+
+import nibabel as nib
+import numpy as np
+import pandas as pd
+import os
+
+# Specify the path to the CSV file
+csv_path = os.path.join(os.getcwd(), "Atlases", "Derivatives", "XML_intensities.csv")
+
+# Read the CSV file
+data = pd.read_csv(csv_path)
+
+# Extract intensity values from the first column
+intensity_values = data.iloc[:, 0]
+
+# Specify the path to the Schafer atlas
+atlas_path = os.path.join(os.getcwd(),"Atlases","cat12_Schaefer2018_600Parcels_17Networks_order.nii")
+
+# Load the Schafer atlas image
+img = nib.load(atlas_path)
+Y = img.get_fdata()
+
+# Initialize a list to store results
+results = []
+
+# Loop over each intensity value
+for intensity in intensity_values:
+    indX, indY, indZ = np.where(Y == intensity)
+    if len(indX) > 0:
+        mni_coordinates = np.vstack([indX, indY, indZ, np.ones(len(indX))])
+        affine = img.affine
+        mni_coordinates = np.dot(affine, mni_coordinates)
+        median_coordinate = np.median(mni_coordinates[:3, :], axis=1)
+        rounded_median_coordinate = np.round(median_coordinate).astype(int)
+        results.append([intensity, rounded_median_coordinate[0], rounded_median_coordinate[1], rounded_median_coordinate[2]])
+
+# Specify the file path for saving the CSV file
+filename = os.path.join(os.getcwd(), "Atlases", "Derivatives", "mni_coordinates.csv")
+
+# Save results to a CSV file
+results_df = pd.DataFrame(results, columns=['Intensity', 'X', 'Y', 'Z'])
+results_df.to_csv(filename, index=False)
+
+print(f'Results saved to {filename}')
+
+exit
+
+```
+
+```{r merging_intensities_with_MNI_coordinates_and_setting_AAL_labels, message=FALSE, warning=FALSE, include=FALSE, paged.print=FALSE}
+# read CSV with labels
+intenstity_and_schafer_label <- read.csv("./Atlases/Derivatives/XML_intensities.csv") %>% as_tibble()
+
+# reading MNI coordinates and intensity from file 
+intensity_and_MNI_coordinates <- read.csv("./Atlases/Derivatives/mni_coordinates.csv") %>% as_tibble()
+
+# Merging
+mni_coordinate_and_intensity <- full_join(intensity_and_MNI_coordinates,intenstity_and_schafer_label)
+
+# Assuming mni_coordinate_and_intensity is your dataframe and mni_to_region_name is available
+mni_coordinate_and_intensity <- mni_coordinate_and_intensity %>%
+  rowwise() %>%
+  mutate(
+    AAL_label = mni_to_region_name(x = X, y = Y, z = Z, template = "aal")$aal.label
+  ) 
+  
+  mni_coordinate_and_intensity_merge <-  mni_coordinate_and_intensity %>%
+    mutate(
+      AAL_label = str_replace_all(AAL_label, "_[:alpha:]", ""),
+      laterality = str_replace_all(str_extract(Name, "_[:alpha:]+[:alpha:]_"), "_|H",""),
+      AAL_label = str_replace_all(AAL_label, "_[:alpha:]", "")
+      ) 
+
+labels_to_names <- openxlsx::read.xlsx("./Atlases/labels_and_names_from_AAL.xlsx", sheet = "Sheet1") %>%
+  as_tibble() %>% 
+  rename(AAL_label = LABEL.aal2.nii.gz) %>% 
+  right_join(mni_coordinate_and_intensity_merge) %>% 
+  mutate(Neural_area = Name)  %>% 
+  add_row(
+    # new row with missing label in excel file
+    Neural_area = "Background+FreeSurfer_Defined_Medial_Wall",
+    ANATOMICAL.DESCRIPTION = "Medial Wall"
+    )
+#..................................................................................................
+#..................................................................................................
+#....................Loop over Regression Coefficients.............................................
+#..................................................................................................
+#..................................................................................................
+
+# Define the column patterns to iterate over
+column_patterns <- c("depth", "gyrification", "thickness")
+
+plot_with_regres_coef <- list()
+plot_list <- list()
+
+for (pattern in column_patterns) {
+  print(paste("Processing:", pattern))
+
+# Select the top 10 variables based on the absolute value of coefficients
+  top_10_coefficients_df <- models_coeff[[pattern]] %>%
+  arrange(desc(abs(Regression_coeffitient))) %>%
+  mutate(Regression_coeffitient = round(Regression_coeffitient, digits = 3)) %>% 
+  mutate(Neural_area = str_replace_all(Neural_area, "^r|^l|_depth$|_thickness$|_gyrification$", "")) 
+
+  regres_coeff_to_plot <-  top_10_coefficients_df %>%
+    left_join(labels_to_names) %>% 
+    distinct(ANATOMICAL.DESCRIPTION, .keep_all = TRUE) %>% 
+   slice(1:5) # selecting number of variables to plot
+   #select(ANATOMICAL.DESCRIPTION, Regression_coeffitient)
+
+
+# Plot using ggplot with color adjustments and no legend
+plot_with_regres_coef[[pattern]] <-  ggplot(regres_coeff_to_plot, aes(x = ANATOMICAL.DESCRIPTION, y = Regression_coeffitient, fill = ifelse(Regression_coeffitient > 0, "blue", "red"))) +
+  geom_bar(stat = "identity", position = "dodge") +
+  coord_flip() +  # To make the bars horizontal
+  theme_minimal() +
+  theme(plot.margin = unit(c(1,1,1,1), "cm"),
+        legend.position = "none") +  # Adjust margins if necessary and remove legend
+  #geom_text(aes(label = Regression_coeffitient), position = position_nudge(y = 0), hjust = 1, color = "black", size = 3) +
+  labs(title = paste("Regression Coefficients in", pattern),
+       x = "Neural Area",
+       y = "Coefficient") +
+  scale_fill_identity()
+
+plot_list[[pattern]] <- plot_with_regres_coef[[pattern]]
+  
+}
+
+pls_reg_coef_plot <- grid.arrange(grobs = plot_list, ncol = 1, nrow = 3)  # Adjust ncol for the number of columns you want
+
+
+# pls_reg_coef_plot <- do.call("grid.arrange", c(plot_sublists_reg_coef, ncol = 1, nrow = 3))
+ggsave(paste0("Supplementary_materials/Figures/arranged_reg_coef_plots_", i, ".jpg"), pls_reg_coef_plot, width = 7, height = 7)
+
+# # Assuming plot_with_regres_coef contains your ggplot objects
+# plots_list_reg_coef  <- plot_with_regres_coef
+# 
+# # Check the number of regression coefficient plots
+# num_plots_reg_coef <- length(plots_list_reg_coef)
+# 
+# # Ensure there are no more than 2 plots for the given grid configuration
+# if (num_plots_reg_coef > 2) {
+#     # Split the list into sublists with 2 plots each
+#     plot_sublists_reg_coef <- split(plots_list_reg_coef, ceiling(seq_along(plots_list_reg_coef)/2))
+#     
+#     # Loop over each sublist and save them
+#     for (i in seq_along(plot_sublists_reg_coef)) {
+#         sublist <- plot_sublists_reg_coef[[i]]
+#         num_plots_in_sublist <- length(sublist)
+#         
+#         if (num_plots_in_sublist == 1) {
+#             # Special handling for a single plot
+#             pls_reg_coef_plot <- sublist[[1]]
+#             # Adjust dimensions for a single plot
+#             ggsave(paste0("Supplementary_materials/Figures/single_reg_coef_plot_", i, ".jpg"), pls_reg_coef_plot, width = 7, height = 5) # width = 8.27 - 2 * 1, height = 11.69 / 2
+#         } else {
+#             # Handle multiple plots
+#             pls_reg_coef_plot <- do.call("grid.arrange", c(sublist, ncol = 1, nrow = num_plots_in_sublist))
+#             ggsave(paste0("Supplementary_materials/Figures/arranged_reg_coef_plots_", i, ".jpg"), pls_reg_coef_plot, width = 7, height = 5)  #  width = 8.27 - 2 * 1, height = 11.69 - 2 * 1
+#         }
+#     }
+# } else {
+#     # If there are 2 or fewer plots, arrange and save them as initially intended
+#     pls_reg_coef_plot <- do.call("grid.arrange", c(plots_list_reg_coef, ncol = 1, nrow = num_plots_reg_coef))
+#     ggsave("Supplementary_materials/Figures/arranged_reg_coef_plots.png", pls_reg_coef_plot, width = 5, height = 5) # width = 8.27 - 2 * 1, height = 11.69 - 2 * 1
+# }
+
+
+#..................................................................................................
+#..................................................................................................
+#........................Loop over factor loadings...................................................
+#..................................................................................................
+#..................................................................................................
+plot_with_comp_loadings <- list()
+
+for (pattern in column_patterns) {
+  print(paste("Processing:", pattern))
+
+# Select the top 10 variables based on the absolute value of coefficients
+  top_10_loadings_df <- component_loadings[[pattern]] %>%
+  rename(Component_loadings = comp1) %>% 
+  arrange(desc(abs(Component_loadings))) %>%
+  mutate(Component_loadings = round(Component_loadings, digits = 3)) %>% 
+  mutate(Neural_area = str_replace_all(Neural_area, "^r|^l|_depth$|_thickness$|_gyrification$", "")) 
+
+  comp_loadings_to_plot <-  top_10_loadings_df %>%
+    left_join(labels_to_names) %>% 
+    distinct(ANATOMICAL.DESCRIPTION, .keep_all = TRUE) %>% 
+   slice(1:5) # selecting number of variables to plot
+   #select(ANATOMICAL.DESCRIPTION, Regression_coeffitient)
+
+
+# Plot using ggplot with color adjustments and no legend
+plot_with_comp_loadings[[pattern]] <-  ggplot(comp_loadings_to_plot, aes(x = ANATOMICAL.DESCRIPTION, y = Component_loadings, fill = ifelse(Component_loadings > 0, "blue", "red"))) +
+  geom_bar(stat = "identity", position = "dodge") +
+  coord_flip() +  # To make the bars horizontal
+  theme_minimal() +
+  theme(plot.margin = unit(c(1,1,1,1), "cm"),
+        legend.position = "none") +  # Adjust margins if necessary and remove legend
+  #geom_text(aes(label = Regression_coeffitient), position = position_nudge(y = 0), hjust = 1, color = "black", size = 3) +
+  labs(title = paste("Loadings in", pattern),
+       x = "Neural Area",
+       y = "Coefficient") +
+  scale_fill_identity()
+  
+}
+
+# Assuming plot_with_loadings_coef contains your ggplot objects
+plots_list_loadings_coef  <- plot_with_comp_loadings
+
+# Check the number of loadings coefficient plots
+num_plots_loadings_coef <- length(plots_list_loadings_coef)
+
+# Ensure there are no more than 2 plots for the given grid configuration
+if (num_plots_loadings_coef > 2) {
+    # Split the list into sublists with 2 plots each
+    plot_sublists_loadings_coef <- split(plots_list_loadings_coef, ceiling(seq_along(plots_list_loadings_coef)/2))
+    
+    # Loop over each sublist and save them
+    for (i in seq_along(plot_sublists_loadings_coef)) {
+        sublist <- plot_sublists_loadings_coef[[i]]
+        num_plots_in_sublist <- length(sublist)
+        
+        if (num_plots_in_sublist == 1) {
+            # Special handling for a single plot
+            pls_loadings_coef_plot <- sublist[[1]]
+            # Adjust dimensions for a single plot
+            ggsave(paste0("Supplementary_materials/Figures/single_loadings_coef_plot_", i, ".jpg"), pls_loadings_coef_plot, width = 5)
+        } else {
+            # Handle multiple plots
+            pls_loadings_coef_plot <- do.call("grid.arrange", c(sublist, ncol = 1, nrow = num_plots_in_sublist))
+            ggsave(paste0("Supplementary_materials/Figures/arranged_loadings_coef_plots_", i, ".jpg"), pls_loadings_coef_plot, width = 5) # width = 8.27 - 2 * 1, height = 11.69 - 2 * 1
+        }
+    }
+} else {
+    # If there are 2 or fewer plots, arrange and save them as initially intended
+    pls_loadings_coef_plot <- do.call("grid.arrange", c(plots_list_loadings_coef, ncol = 1, nrow = num_plots_loadings_coef))
+    ggsave("Supplementary_materials/Figures/arranged_loadings_coef_plots.png", pls_loadings_coef_plot) #  width = 8.27 - 2 * 1, height = 11.69 - 2 * 1
+}
+
+
+# knitr::include_graphics("./Supplementary_materials/Figures/single_reg_coef_plot_2.jpg")
+
+
+```
+
+## Regression coefficients and component loadings from SPLSR models
+  Exploration of the relationship between different cortical measures and empathy provid-ed mixed results. Although some regions were positively related to empathy, other regions had a negative relationship with this trait (Figure 4). The stronger positive predictor of the empathy score was sulcus depth in the Superior Temporal Gyrus. The gyrification in the Medial Wall was the strongest negative predictor of empathy.  Interestingly, however, in cortical thickness, all regions were positively related to empathy (Figure 4). Component loadings across the three cortical measures are reported in Supplementary Material 1. 
+  
+![Figure x: Sandardised regression coeffitients from the PLS across the cortical measures](./Supplementary_materials/Figures/arranged_reg_coef_plots_2.jpg){width=7in height=7in #fig:PLSRegressionCoeffitients}  
+
+```{r printing_tables_into_supplementary_material_1, include=FALSE}
+portrait_section_prop <- prop_section(page_size = page_size(orient = "portrait"))
+landscape_section_prop <- prop_section(page_size = page_size(orient = "landscape", width = 17, height = 17))
+
+overall_models_performance_merged_tibble_flextable <- overall_models_performance_merged_tibble %>%
+  mutate_if(is.numeric, round, 2) %>% 
+  flextable() %>%
+  add_footer_lines("RMSEP = Root Mean Square Error of Prediction, Q2 = Cross-Validated R-Squared, LOO = leave-one-out") %>% 
+  apa_theme() %>% 
+    flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary Table 7: Results from LOO cross-validation", props = fp_text_default(font.family = "Times New Roman",font.size = 12))
+    ), word_stylename = "Table Caption"
+  )
+
+# Create a new Word document
+doc <- read_docx()
+
+# Add your tables and apply the landscape section properties once at the end
+doc <- doc %>%
+  body_add_par("Left insula", style = "heading 2") %>%
+  body_add_flextable(value = ITT_tab_model_results_left_insula, align = "center") %>%
+  body_add_flextable(value = ITT_tab_nlm_insula_left, align = "center") %>%
+  body_add_par("Right insula", style = "heading 2") %>%
+  body_add_flextable(value = ITT_model_results_right_insula, align = "center") %>%
+  body_add_flextable(value = ITT_model_results_nlm_insula_right, align = "center") %>%
+  body_add_par("Left ACC", style = "heading 2") %>%
+  body_add_flextable(value = ITT_model_results_acc_left, align = "center") %>%
+  body_add_flextable(value = ITT_model_results_nlme_acc_left, align = "center") %>%
+  body_end_block_section(value = block_section(landscape_section_prop))
+
+doc <- doc %>%
+  body_add_flextable(value = overall_models_performance_merged_tibble_flextable, align = "center") %>%
+  body_end_block_section(value = block_section(portrait_section_prop)) %>%
+  body_add_img(src = "./Supplementary_materials/Figures/bic_plot.svg", height = 6.5, width = 6) %>%
+  body_add_img(src = "./Supplementary_materials/Figures/single_loadings_coef_plot_2.jpg", height = 6.5, width = 6) %>%
+  body_add_img(src = "./Supplementary_materials/Figures/arranged_loadings_coef_plots_1.jpg", height = 6.5, width = 6) %>%
+  body_end_block_section(value = block_section(portrait_section_prop))
+
+
+doc <- body_set_default_section(doc, portrait_section_prop)
+
+# Save the document
+print(doc, target = "Supplementary_materials/Supplementary_Material_1.docx")
+
+```
+
+
+```{r exportingCondaPackages}
+conda_export(envname = "structEmp")
+```
+
+
+```{python convertion_to_ipynbn_notebook,eval=FALSE, include=FALSE}
+#reticulate::repl_python()
+
+import nbformat as nbf
+from nbformat.v4 import new_notebook, new_markdown_cell, new_code_cell
+
+def convert_rmd_to_colab_ipynb_with_env_prep(file_path):
+    """
+    Converts R Markdown file to Google Colab compatible IPython Notebook format,
+    with environment preparation code and only the chunk names as titles for R code chunks,
+    skipping execution for chunks with 'eval=FALSE'.
+    
+    Args:
+    file_path (str): Path of the R Markdown file.
+    
+    Returns:
+    str: Path of the converted IPython Notebook file.
+    """
+    # Read the R Markdown file
+    with open(file_path, 'r') as file:
+        rmd_content = file.read()
+        
+    # Create a new notebook
+    notebook = new_notebook()
+    cells = []
+    
+    # Add environment preparation code as the first cell
+    env_prep_code = '''#@title Preparation of python env
+
+# Install rpy2 to run R code in Python environment
+!pip install rpy2
+
+# Load the R extension
+%load_ext rpy2.ipython
+
+# Mount Google Drive to access files
+from google.colab import drive
+drive.mount('/content/drive')
+
+# You can now run R code in any cell by starting the cell with %%R
+'''
+    cells.append(new_code_cell(env_prep_code))
+    
+    # Split the Rmd content into lines and process each line
+    lines = rmd_content.split('\n')
+    code_block = False
+    code_lines = []
+    markdown_lines = []
+    skip_execution = False
+    
+    for line in lines:
+        if line.startswith("```{r"):
+            # Start of R code block
+            if markdown_lines:
+                # Add accumulated markdown content as a markdown cell
+                cells.append(new_markdown_cell('\n'.join(markdown_lines)))
+                markdown_lines = []
+            code_block = True
+            chunk_header = line.split("{r", 1)[1].split("}", 1)[0]
+            chunk_name = chunk_header.split(",", 1)[0].strip()
+            skip_execution = 'eval=FALSE' in chunk_header
+            if skip_execution:
+                code_lines = ['# Skipping execution as eval=FALSE', '']
+            else:
+                code_lines = [f"# @title {chunk_name}", "%%R"]
+        elif line.startswith("```"):
+            # End of a code block
+            if code_block and not skip_execution:
+                # Add accumulated code content as a code cell
+                cells.append(new_code_cell('\n'.join(code_lines)))
+            code_lines = []
+            code_block = False
+            skip_execution = False
+        elif code_block and not skip_execution:
+            # Accumulate code lines
+            code_lines.append(line)
+        else:
+            # Accumulate markdown lines
+            markdown_lines.append(line)
+            
+    # Add remaining markdown content, if any
+    if markdown_lines:
+        cells.append(new_markdown_cell('\n'.join(markdown_lines)))
+        
+    # Set the cells in the notebook
+    notebook['cells'] = cells
+    
+    # Save the converted notebook to a file
+    output_file_path = file_path.replace('.Rmd', '_converted.ipynb')
+    with open(output_file_path, 'w') as file:
+        nbf.write(notebook, file)
+        
+    return output_file_path
+
+# Example usage
+file_path = 'mri.std.prepar.script.Rmd'
+converted_file_path = convert_rmd_to_colab_ipynb_with_env_prep(file_path)
+print(f"Converted notebook saved to: {converted_file_path}")
+
+
+```
+
+\newpage
+
+# References
+
+::: {#refs custom-style="Bibliography"}
+:::
