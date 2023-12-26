@@ -12,7 +12,8 @@
       - Although previous reaserach find marital satisfaction and alexithymia to be related negatively and positively to anxiety, it has several limitations: 
    1. problematic measures (e.g. TAS)
    2. absence of differentiation between negative and positive empathy (no study explored how both alexithymia and relathionship satisfaction are related with positive and negative empathy aspects). 
-   3. absence of holistic approch (i.e. network analysis) 
+   3. absence of holistic approch i.e. network analysis
+     - e.g. we will be able to capture ration of empathy on different aspects of anxiety and vice versa
 - Thus aim of this study was to use network analysis to .... 
 
 
