@@ -1,11 +1,30 @@
 # Readme
 
+## Article story
+- Why are anxiety disorders important to reserach (2 paragraphs)
+   - anxiety is strongly linked with many psychological characteristics one of them is empathy
+- empathy is (one paragraph)
+   - negative empathy represent
+   - positive empathy represent
+- Existing studies on empathy and anxiety has limitations 
+   - many studies do not distignush between facets of affective empathy - p/n. despite different neural and behavioral correlates (one parahraph).
+   - existing studies did not investigave a key factors associated with empathy that might affect relationship between empathy and anxiety. One of these factors are alexithymia and satisfaction in romantic relatioinhip. Especially these two psychological constructs migt affect the link between empathy and anxiety. (one paragraph).
+   - Although previous reaserach find marital satisfaction and alexithymia to be related negatively and positively to anxiety, it has several limitations: 
+      1. problematic measures (e.g. TAS)
+      2. absence of holistic approch (i.e. network analysis) 
+      3. absence of differentiation between negative and positive empathy (no study explored how both alexithymia and relathionship satisfaction are related with positive and negative empathy aspects).
+   - Thus aim of this study was to use network analysis to .... 
+
+
+
+## Philosophy
+
 - Souvisloslost mezi emaptií a úzkostí byly sice zkoumána na úrovni meta-analýz ale 
 Přesto je zde mnoho knowlede gapů
 - jedním z nich je, že řada studií včetně meta-analýz nerozlišuje mezi pozitivní a negativní 
 Empatií navzdory jejich rozlišným behavioránlním, neurálním a fenomenálním korelátům 
-- proto děláme my a to tak, že rozložíme empatii na položky (TEQ obsahuje pozitivní 
-i negat položky)
+- proto děláme my a to tak, že rozložíme empatii na položky (TEQ obsahuje pozitivní i negat položky)
+- dále z předešlé literatury není zřejmé how these two different aspects of empathy might affect another variables related with anexiety. These variables were identified by past research as related to processing of emotions of others and are therefore suitable candidates for further exploration (toto by chtělo ještě lépe zdůvodnit). witch are related with anxiety such as marital satistfaction, alexithymia.  
 - to má taky výhodu v tom, že budeme schopni zachytit unikátní asociace mezi položkami 
 A úzkostí neboť se kontroluje vše ostatní
 - pokud nějaké položky souvisí s úzkostí pozivitně a některé negativně, tak asi nedává dobrý smysl  
