@@ -6,16 +6,19 @@
 - empathy is (one paragraph)
    - negative empathy represent
    - positive empathy represent
-- Existing studies on empathy and anxiety has limitations 
-   - many studies do not distignush between facets of affective empathy - p/n. despite different neural and behavioral correlates (one parahraph).
-   - existing studies did not investigave a key factors associated with empathy that might affect relationship between empathy and anxiety. One of these factors are alexithymia and satisfaction in romantic relatioinhip. Especially these two psychological constructs migt affect the link between empathy and anxiety. (one paragraph).
-   - Although previous reaserach find marital satisfaction and alexithymia to be related negatively and positively to anxiety, it has several limitations: 
-      1. problematic measures (e.g. TAS)
-      2. absence of holistic approch (i.e. network analysis) 
-      3. absence of differentiation between negative and positive empathy (no study explored how both alexithymia and relathionship satisfaction are related with positive and negative empathy aspects).
-   - Thus aim of this study was to use network analysis to .... 
+      -  Studies link empathy with psychological constructs linked with anxiety
+   - alexithymia
+   - marital satisfaction
+      - Although previous reaserach find marital satisfaction and alexithymia to be related negatively and positively to anxiety, it has several limitations: 
+   1. problematic measures (e.g. TAS)
+   2. absence of differentiation between negative and positive empathy (no study explored how both alexithymia and relathionship satisfaction are related with positive and negative empathy aspects). 
+   3. absence of holistic approch (i.e. network analysis) 
+- Thus aim of this study was to use network analysis to .... 
 
 
+
+many studies do not distignush between facets of affective empathy - p/n.despite different neural and behavioral correlates (one parahraph).
+existing studies did not investigave a key factors associated with empathy that might affect relationship between empathy and anxiety. One of these factors are alexithymia and satisfaction in romantic relatioinhip. Especially these two psychological constructs migt affect the link between empathy and anxiety. (one paragraph).
 
 ## Philosophy
 
