@@ -223,6 +223,7 @@ dat_scored = dat_loaded %>%
 ```
 
 
+
 ```{r dataCheck, include=FALSE}
 #........................................................................................
 # zero std deviation
@@ -271,7 +272,109 @@ data_hs_hq_rm_emp_TILS = data_hs_hq_age %>%
 data_hs_czechs = data_hs_hq_rm_emp_TILS %>% 
   filter(Country == "1")
 
+```
+
+```{r outliers screening, inconsistent responding detection, include=FALSE}
+#..........................................................................................................
+out_MAD.1.dat.BFI_O=outliers_mad(data_hs$BFI_O, b = 1.4826,threshold = 2.5, na.rm = T) 
+
+# data_hs %>% dplyr::filter(BFI_O %in% out_MAD.1.dat.BFI_O$outliers) %>%
+#   select(starts_with(c("TILS","RSES","Age","Code","BFI_O",
+#                        "BFI_N_"))) %>% View()
+
+out_MAD.1.dat.BFI_N=outliers_mad(data_hs$BFI_N, b = 1.4826,threshold = 2.5, na.rm = T) 
+
+# data_hs %>% dplyr::filter(BFI_N %in% out_MAD.1.dat.BFI_N$outliers) %>%
+#   select(starts_with(c("TILS","RSES","Age","Code",
+#                        "BFI_N_"))) %>% View()
+
+out_MAD.1.dat.BFI_C=outliers_mad(data_hs$BFI_C, b = 1.4826,threshold = 2.5, na.rm = T) 
+
+# data_hs %>% dplyr::filter(BFI_C %in% out_MAD.1.dat.BFI_C$outliers) %>%
+#   select(starts_with(c("TILS","RSES","Age","Code",
+#                        "BFI_C_"))) %>% View()
+
+out_MAD.1.dat.BFI_A=outliers_mad(data_hs$BFI_A, b = 1.4826,threshold = 2.5, na.rm = T) 
+
+# data_hs %>% dplyr::filter(BFI_A %in% out_MAD.1.dat.BFI_A$outliers) %>%
+# select(starts_with(c("TILS","RSES","Age","Code",
+#                      "BFI_A"))) %>% View()
+
+out_MAD.1.dat.BFI_E=outliers_mad(data_hs$BFI_E, b = 1.4826,threshold = 2.5, na.rm = T) 
+
+# data_hs %>% dplyr::filter(BFI_E %in% out_MAD.1.dat.BFI_E$outliers) %>%
+  # select(starts_with(c("TILS","RSES","Age","Code",
+  #                      "BFI_E"))) %>% View()
+
+out_MAD.1.dat.RSES=outliers_mad(data_hs$RSES, b = 1.4826,threshold = 2.5, na.rm = T) 
+
+# data_hs %>% dplyr::filter(RSES %in% out_MAD.1.dat.RSES$outliers) %>%
+# select(starts_with(c("TILS","RSES","Age","Code",
+#                      "RSES","BFI_"))) %>% View()
+
+out_MAD.1.dat.TILS=outliers_mad(data_hs$TILS, b = 1.4826,threshold = 2.5, na.rm = T) 
+# 
+# data_hs %>% dplyr::filter(TILS %in% out_MAD.1.dat.TILS$outliers) %>%
+# select(starts_with(c("TILS","RSES","Age","Code",
+#                      "BFI_"))) %>% View()
+
+out_MAD.1.dat.OASIS=outliers_mad(data_hs$OASIS, b = 1.4826,threshold = 2.5, na.rm = T) 
+ 
+# data_hs %>% dplyr::filter(OASIS %in% out_MAD.1.dat.OASIS$outliers) %>%
+# select(starts_with(c("OASIS","RSES","Age","Code",
+#                      "BFI_"))) %>% View()
+
+out_MAD.1.dat.ODSIS=outliers_mad(data_hs$ODSIS, b = 1.4826,threshold = 2.5, na.rm = T) 
+ 
+# data_hs %>% dplyr::filter(ODSIS %in% out_MAD.1.dat.ODSIS$outliers) %>%
+# select(starts_with(c("ODSIS","RSES","Age","Code",
+#                      "BFI_"))) %>% View()
+
+
+# code needed fot determination of total number of outliers in our data
+outliers_objects_MAD = mget(ls(pattern = "out_MAD")) 
+number_of_outliers_list <- list()
+
+for (i in seq_along(outliers_objects_MAD)) {
+  number_of_outliers_list[[i]] = length(outliers_objects_MAD[[i]]$outliers)
+}
+
+# calculating number of outliers in our data
+number_of_outliers <- number_of_outliers_list %>%
+  unlist() %>%
+  sum()
+```
+
+```{r missing data analysis, include=FALSE}
+MCAR.t=MissMech::TestMCARNormality(data = data_hs %>% select(starts_with(c("BFI_N_","BFI_O_","BFI_C_","BFI_A_","BFI_E_","TILS_1","TILS_2","TILS_3","OASIS_","ODSIS_", "RSES_","Age","Gender"))) %>% select(!ends_with(c("order","Age.quality"))) %>% mutate_all(~as.numeric(.)))
+# it was find out that when PANAS items are included, data were not missing at MCAR level, however, as the PANAS data were not the subject of the main analysis, it was decided to keep 
+
+scales_used_in_analysis <- c("BFI_N","BFI_O","BFI_C","BFI_A","BFI_E","OASIS","ODSIS","RSES","TILS")
+list_of_missing_values_in_scales <- list()
+
+for (i in seq_along(scales_used_in_analysis)) {
+  list_of_missing_values_in_scales[[i]] <- c(
+    name = paste0("",scales_used_in_analysis[[i]]," = "),
+    n_missing = round(sum(is.na(data_hs[scales_used_in_analysis[i]]))/nrow(data_hs)*100, digits = 2),
+    percentages = paste0("%;"))
+}
+
+list_of_missing_values_in_scales
+
+df_with_missing_val = list_of_missing_values_in_scales %>%
+  bind_rows() %>%
+  unite(col1, name, n_missing, percentages, sep = "") %>%
+  unlist() 
+
 per.male_female.hs=table(data_hs$Gender)/length(data_hs$Gender)
+```
+
+<!-- MCAR test indicated that values as missing completely on random. -->
+
+```{r multivariate normality, include=FALSE}
+# MULTIVARIATE NORMALITY 
+# TILS - HS dataset
+multvar.norm <- QuantPsyc::mult.norm(select(data_hs, matches(c("TILS_\\d"))))
 ```
 
 

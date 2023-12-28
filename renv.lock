@@ -99,6 +99,21 @@
       ],
       "Hash": "0776bf7526869e0286b0463cb72fb211"
     },
+    "QuantPsyc": {
+      "Package": "QuantPsyc",
+      "Version": "1.6",
+      "Source": "Repository",
+      "Repository": "CRAN",
+      "Requirements": [
+        "MASS",
+        "boot",
+        "dplyr",
+        "graphics",
+        "purrr",
+        "stats"
+      ],
+      "Hash": "89a0eb789a6ea46cf9791c50b3c6130d"
+    },
     "R6": {
       "Package": "R6",
       "Version": "2.5.1",
@@ -2603,11 +2618,6 @@
       "Source": "Repository",
       "Repository": "CRAN",
       "Hash": "29240487a071f535f5e5d5a323b7afbd"
-    },
-    {
-      "Package": "psychtoolbox",
-      "Version": "0.0.1",
-      "Source": "/renv/cellar/psychtoolbox_0.0.1.tar.gz"
     },
     "zip": {
       "Package": "zip",
