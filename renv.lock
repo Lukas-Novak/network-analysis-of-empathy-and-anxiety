@@ -1752,7 +1752,7 @@
     "psychtoolbox": {
       "Package": "psychtoolbox",
       "Version": "0.0.1",
-      "Source": "Cellar",
+      "Source": "./renv/cellar/psychtoolbox_0.0.1.tar.gz",
       "Requirements": [
         "R",
         "broom",
