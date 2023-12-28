@@ -1749,6 +1749,36 @@
       ],
       "Hash": "3be0b93e14bede70d41d3d8f9dce13d6"
     },
+    "psychtoolbox": {
+      "Package": "psychtoolbox",
+      "Version": "0.0.1",
+      "Source": "Cellar",
+      "Requirements": [
+        "R",
+        "broom",
+        "car",
+        "coin",
+        "docxtractr",
+        "dplyr",
+    "equaltestMI",
+    "expss",
+    "foreign",
+    "insight",
+    "janitor",
+    "lavaan",
+    "magrittr",
+    "purrr",
+    "reshape2",
+    "rmarkdown",
+    "rstatix",
+    "stats",
+    "stringr",
+    "tidyr",
+    "tidyselect",
+    "vctrs"
+  ],
+  "Hash": "6d138365401571278ceb7bf8dee3c328"
+    },
     "purrr": {
       "Package": "purrr",
       "Version": "1.0.2",
