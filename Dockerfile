@@ -1,5 +1,5 @@
 # Use an RStudio image with the specific R version
-FROM rocker/rstudio:4.3.0
+FROM rocker/rstudio@sha256:7dcbb1850849e0640b8b0a9181789889d93da548f752a184831b678373631f30
 LABEL maintainer="Lukas Novak <lukasjirinovak@gmail.com>"
 
 # Note that conda and python environemnt can be successfully reproduced only on Windows machine as some pacages are only availible for Windows
@@ -160,15 +160,16 @@ RUN ulimit -n 4096
 # Define environment variables for renv and project
 ENV RENV_VERSION 1.0.3
 ENV RETICULATE_VERSION 1.34.0
+ENV RSTUDIOAPI_VERSION 0.15.0
 ENV RENV_WATCHDOG_ENABLED FALSE
 ENV NAME neural_bases_of_empathy
 # Set custom library path for renv
 ENV RENV_PATHS_LIBRARY renv/library
 # the path to an renv cache on the host machine
-ENV RENV_PATHS_CACHE_HOST=/renv_cache/cache
+#ENV RENV_PATHS_CACHE_HOST=/renv_cache/cache
 
 # the path to the cache within the container
-ENV RENV_PATHS_CACHE_CONTAINER=/renv/cache
+#ENV RENV_PATHS_CACHE_CONTAINER=/renv/cache
 
 # ENV RENV_PATHS_RENV = ~/renv/library/R-4.3/x86_64-pc-linux-gnu
 
@@ -207,24 +208,32 @@ RUN chown -R rstudio:rstudio /home/rstudio/renv.lock
 RUN sudo R -e "setwd('/home/rstudio')"
 
 # Install renv from Cran at the specified version
-RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "install.packages('renv', version = '${RENV_VERSION}', repos='http://cran.rstudio.com/')"
-
-RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "install.packages('reticulate', version = '${RETICULATE_VERSION}', repos='http://cran.rstudio.com/'); reticulate::install_python(version = '3.10.13')"
+RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "install.packages('renv', version = '${RENV_VERSION}')"
 
 # Change ownership of the /home/rstudio directory to rstudio using R
 RUN sudo R -e "system('sudo chown -R rstudio:rstudio /home/rstudio')"
 
 # force = TRUE, restart = TRUE - this needs to be tested and thinked about
-RUN sudo R -e "renv::init(bare = FALSE)"
+RUN sudo R -e "renv::init(load = TRUE)"
+
+RUN chown -R rstudio:rstudio /home/rstudio/renv && chmod -R u+rwX /home/rstudio/renv
+
+RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "renv::install('reticulate@${RETICULATE_VERSION}'); \
+ reticulate::install_python(version = '3.10.13')"
+
+RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "renv::install('rstudioapi@${RSTUDIOAPI_VERSION}'); \
+    renv::isolate()"
+
+# force = TRUE, restart = TRUE - this needs to be tested and thinked about
+# RUN sudo R -e "renv::init(bare = FALSE)"
 # if there is need to set condition on whether BiocManager is already installed, it is possible to use this: renv:::renv_bioconductor_init()
 # https://github.com/rstudio/renv/issues/1300
 
 # Change ownership and permissions of the renv library directory
-RUN chown -R rstudio:rstudio /home/rstudio/renv && chmod -R u+rwX /home/rstudio/renv
 
 # COPY environment.yml /home/rstudio/environment.yml
 
-RUN sudo R -e "setwd('/home/rstudio'); renv::init(bare = FALSE)"
+# RUN sudo R -e "setwd('/home/rstudio'); renv::init(bare = FALSE)"
 
 # Installing miniconda in docker currently not work, there seems to be problems with paths and there is no easy way how to change them
 # 7.445   Supplied path is not a conda binary: ÔÇś/home/rstudio/home/rstudio/miniconda3ÔÇÖ
@@ -239,8 +248,12 @@ RUN sudo R -e "setwd('/home/rstudio'); renv::init(bare = FALSE)"
 #  reticulate::conda_create('r-reticulate', environment = 'environment.yml')"
 
 
-RUN sudo R -e "system('sudo RENV_PATHS_LIBRARY=\"/home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu\" Rscript -e \"renv::install(\\'BiocManager\\', version = \\'1.30.22\\')\"')"
+# RUN sudo R -e "system("sudo RENV_PATHS_LIBRARY='/home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu' Rscript -e 'renv::install(\"BiocManager\", version = \"1.30.22\")' && renv::isolate()")"
 # Copy the current directory contents into the container at /home/app
+# RUN sudo R -e "system('sudo RENV_PATHS_LIBRARY=\"/home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu\" Rscript -e \"renv::install('BiocManager', version = '1.30.22')" && renv::isolate()')"
+
+ENV R_LIBS_SITE /home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu
+
 COPY . /home/rstudio/
 
 # Expose the port RStudio will run on

@@ -4,22 +4,34 @@
 - Why are anxiety disorders important to reserach (2 paragraphs)
    - anxiety is strongly linked with many psychological characteristics one of them is empathy
 - empathy is (one paragraph)
+   - Although recent [meta-analysis](https://doi.org/10.1016/j.janxdis.2023.102795) explored relationship between empathy and anxietey usind results of a large number of studies, authors concluded that results are unbiginous and calling for grether differentiation between empathy facets. To adress this need in the literature, we differentiated the following aspects of empathy: 
    - negative empathy represent
    - positive empathy represent
       -  Studies link empathy with psychological constructs linked with anxiety
-   - alexithymia
-   - marital satisfaction
+   - <u>alexithymia</u>
+   - <u>marital satisfaction</u>
       - Although previous reaserach find marital satisfaction and alexithymia to be related negatively and positively to anxiety, it has several limitations: 
    1. problematic measures (e.g. TAS)
    2. absence of differentiation between negative and positive empathy (no study explored how both alexithymia and relathionship satisfaction are related with positive and negative empathy aspects). 
    3. absence of holistic approch i.e. network analysis
-     - e.g. we will be able to capture ration of empathy on different aspects of anxiety and vice versa
+      - e.g. we will be able to capture ration of empathy on different aspects of anxiety and vice versa 
+   4. Unclear what to target during interventions
+      - Althogh previous studies suggested that altering empathy could be a one of the supportive invervention tools in anxiety disorders, it remains unclear what aspect of empathy should be targeted in these supportive interventions what would lead to highest changes in anxiety. This can also be explored using networks. 
 - Thus aim of this study was to use network analysis to .... 
 
+https://www.frontiersin.org/articles/10.3389/fpubh.2022.1034119/full#SM1
 
+[Goldbricker](https://cran.r-project.org/web/packages/networktools/networktools.pdf) function can reduce network i.e. remove redundant variables
 
 many studies do not distignush between facets of affective empathy - p/n.despite different neural and behavioral correlates (one parahraph).
 existing studies did not investigave a key factors associated with empathy that might affect relationship between empathy and anxiety. One of these factors are alexithymia and satisfaction in romantic relatioinhip. Especially these two psychological constructs migt affect the link between empathy and anxiety. (one paragraph).
+
+## Methods 
+
+### Network analysis 
+   We also calculated strength centrality of a network.
+
+### Implications for practice 
 
 ## Philosophy
 

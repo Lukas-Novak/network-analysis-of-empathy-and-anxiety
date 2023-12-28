@@ -5,28 +5,24 @@ services:
     ports:
       - 127.0.0.1:8583:8787
     volumes:
-      - ./mri.std.prepar.script.Rmd:/home/rstudio/mri.std.prepar.script.Rmd
-      - ./Atlases:/home/rstudio/Atlases
-      - ./Matlab_scripts:/home/rstudio/Matlab_scripts
-      - ./MRI_results:/home/rstudio/MRI_results
+      - ./network-analysis-of-empathy-and-anxiety.Rmd:/home/rstudio/network-analysis-of-empathy-and-anxiety.Rmd
+      - ./network-analysis-of-empathy-and-anxiety.Rproj:/home/rstudio/network-analysis-of-empathy-and-anxiety.Rproj
       - ./R_scripts:/home/rstudio/R_scripts
+      - ./.git:/home/rstudio/.git
       - ./renv.lock:/home/rstudio/renv.lock
       - ./.netrc:/home/rstudio/.netrc
       - ./.Rprofile:/home/rstudio/.Rprofile
-      # - ./.Supplementary_materials:/home/rstudio/Supplementary_materials
-      # - ./.README.md:/home/rstudio/.README.md
+      - ./.Supplementary_materials:/home/rstudio/Supplementary_materials
+      - ./.README.md:/home/rstudio/.README.md
       # Python and conda related things 
       - ./environment.yml:/home/rstudio/environment.yml
       # - ./.pyenv/:/home/rstudio/.pyenv/
-      # - ./.local/:/home/rstudio/.local/
+      - ./.local/share/r-miniconda/:/home/rstudio/.local/share/r-miniconda/
     #   # Mounting data
-      - ./Data/MRI_data/aggregated_MRI_data:/home/rstudio/Data/MRI_data/aggregated_MRI_data
-      - ./Data/MRI_data/code_subs_MRI_dat_have.txt:/home/rstudio/Data/MRI_data/code_subs_MRI_dat_have.txt
-      - ./Data/MRI_data/codes_to_process.txt:/home/rstudio/Data/MRI_data/codes_to_process.txt
-      - ./Data/MRI_data/old_MRI_codes.txt:/home/rstudio/Data/MRI_data/old_MRI_codes.txt
-      - ./Data/Behavioral_data:/home/rstudio/Data/Behavioral_data
+      - ./Data/:/home/rstudio/Data/
       # Mounting could save time if there is progressive work on the project but it is untested
-      # - ./renv:/home/app/renv
+      # - ./renv_to_copy/:/home/rstudio/renv_to_copy/
+      - ./renv/:/home/rstudio/renv/
     environment:
       - DISABLE_AUTH=true
       - root = true

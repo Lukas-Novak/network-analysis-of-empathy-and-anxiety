@@ -3,11 +3,20 @@
 # renv::install("BiocManager", version =  '1.30.22')
 system('sudo chown -R rstudio:rstudio /home/rstudio')
 
-source("renv/activate.R")
 setHook("rstudio.sessionInit", function(newSession) {
-  if (is.null(rstudioapi::getActiveProject()))
-    rstudioapi::openProject(stringr::str_subset(list.files(), "Rproj")) 
-  else (message("Welcome to Project template created by Lukas Novak"))
+  if (is.null(rstudioapi::getActiveProject())) {
+    project_files <- grep("Rproj", list.files(), value = TRUE)
+    if (length(project_files) > 0) {
+      rstudioapi::openProject(project_files[1])
+    }
+  } else {
+    message("Welcome to Project template created by Lukas Novak")
+  }
+  if (file.exists("renv/activate.R")) {
+  source("renv/activate.R")
+    } else {
+      renv::activate() 
+      }
 }, action = "append")
 
 # if you want to add credentials very time when push or pull type this command:
