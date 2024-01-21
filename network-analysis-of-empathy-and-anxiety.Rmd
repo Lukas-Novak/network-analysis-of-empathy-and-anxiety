@@ -53,26 +53,29 @@ editor_options:
 
 The processing pipeline is depicted in the README file
 
-```{r setup}
-set.seed(6412546545)
+```{r setup, message=FALSE, warning=FALSE}
+set.seed(64125465)
 knitr::opts_chunk$set(cache.extra = knitr::rand_seed, message=FALSE, warning=FALSE)
 
-if (length(list.files("~/.local/share/r-miniconda")) > 5) {
+if (length(list.files("~/.local/share/reticulate-second-version/bin")) >= 1) {
   print("Miniconda seems to be installed")
-  reticulate::use_condaenv("netEmp")
-  print("using r-reticulate as a virtual environment")
+  reticulate::use_condaenv("netEmp", conda = "~/.local/share/reticulate-second-version/condabin/conda")
+  print("using netEmp as a virtual environment")
 } else {
   source("renv/activate.R")
   print("Miniconda does not seemt to be installed. Installing....")
-  #reticulate::install_python(version = '3.10.13')
-  reticulate::install_miniconda()
+  reticulate::install_miniconda(path = "~/.local/share/reticulate-second-version")
   if (file.exists("~/environment.yml") == TRUE) {
      print("installing conda based on environment.yml file")
-    reticulate::conda_create("netEmp", environment = "environment.yml")
+    if (stringr::str_detect(Sys.getenv("PATH"), "reticulate-second-version") == FALSE) {
+      print("You dont have conda binary in your paths, adding it....")
+      Sys.setenv(PATH = paste("/home/rstudio/.local/share/reticulate-second-version/bin", Sys.getenv("PATH"), sep=":"))
+    }
+    reticulate::conda_create(envname = "netEmp")
   } else {
      print("Hmm it seems that you are using this project for the first time or environment.yml file is missing, creating a
            new environemnt...") 
-    reticulate::conda_create("r-reticulate")
+    reticulate::conda_create("netEmp")
     }
   }
 
@@ -80,7 +83,7 @@ path <- renv::paths$library()
 knitr::opts_chunk$set(warning = FALSE, message = FALSE)
 ```
 
-```{r include=FALSE}
+```{r package_load, include=FALSE, message=FALSE, warning=FALSE}
 # replace text within files
 # devtools::install_github("skranz/ReplaceInFiles")
 # ReplaceInFiles::replaceInFilesAddin()
@@ -90,12 +93,13 @@ knitr::opts_chunk$set(warning = FALSE, message = FALSE)
 
 
 # Install necessary modules needed
-# reticulate::conda_create("r-reticulate", environment = "environment.yml")
+# reticulate::conda_create("r-reticulate", environment = "environment.yml"
 #use_python("C:/Users/OUSHI/Documents/.virtualenvs/r-reticulate/Scripts/python.exe", required = TRUE)
 
- renv::install("./renv/psychtoolbox-master.tar")
+ # renv::install("./renv/psychtoolbox-master.tar")
 
 # reticulate::conda_create(envname = "netEmp")
+renv::load()  # Load the project environment
 reticulate::use_condaenv(condaenv = "netEmp")
 library(tidyverse)
 library(reticulate)
@@ -107,10 +111,13 @@ library(insight)
 library(officer)
 library(officedown)
 library(flextable)
+library(bootnet)
+library(networktools)
 library(ggplot2)
 library(tibble)
 library(broom)
 library(psych)
+library(Routliers)
 library("papaja")
 r_refs("r-references.bib")
 
@@ -125,7 +132,7 @@ apa_theme <- function (ft) {
     flextable::border_remove() %>%
     flextable::hline_top(border = officer::fp_border(width = 1), part = "all") %>%
     flextable::hline_bottom(border = officer::fp_border(width = 1), part = "all") %>%
-    flextable::autofit()
+    flextable::autofit()f
 }
 
 ```
@@ -178,11 +185,61 @@ apa_theme <- function (ft) {
 
 ```
 
+```{python, gdp_usa, message=FALSE, warning=FALSE}
+# Given the revised GDP of the United States for 1990: $5.96 trillion
+
+us_gdp_1990_revised = 5960  # in billions (5.96 trillion USD) - https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=US
+cost_anxiety_disorders = 46.6  # in billions - https://doi.org/10.1192/S0007125000293458
+
+# Recalculating the percentage
+percentage_us_gdp_revised = (cost_anxiety_disorders/us_gdp_1990_revised) * 100
+percentage_us_gdp_revised
+
+```
+
+```{python, gdp_germany, message=FALSE, warning=FALSE}
+reticulate::repl_python()
+
+cost_patient_year = (13.546) # E/year/patients with GAD (2014) -  https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3979574/
+percent_anxiety = 2.2 # %of population anxiety per year (2022) - https://link.springer.com/article/10.1007/s00406-021-01324-1
+germany_population_size = 83160871 # total population in Germany 2020 - https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DE
+
+# Numer of people with anxiety in germany
+number_of_people_with_anxiety = round((germany_population_size/100)*percent_anxiety)
+
+# cost per patient per year
+total_year_cost = round(number_of_people_with_anxiety * cost_patient_year)
+
+# GPD in Dollars 
+germany_gdp_2020 = 3.89 #in trilions https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=DE
+
+# Conversion of 3.89 trillion USD to Euros using the 2020 average exchange rate
+# The average exchange rate for 2020 was approximately 1 USD = 0.877 Euro 
+
+exchange_rate_2020 = 0.877  # average exchange rate in 2020
+
+# Conversion
+euro_amount_gdp_germany = int((germany_gdp_2020 * exchange_rate_2020) * 10**9) # converting to bilions from trilions
+ 
+# Calculating the percentage of GDP in Germany in 2020 spend on treatment of anxiety disroders per year
+# it is based on cost related with GAD from the following study: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3979574/
+percentage_germ_gdp_revised = round((total_year_cost/euro_amount_gdp_germany) * 100, ndigits=2)
+percentage_germ_gdp_revised 
+
+exit
+
+
+```
+
 ```{r dataLoading, message=FALSE, warning=FALSE, include=FALSE}
 dat_loaded = readRDS("./Data/HS_sample.Rds")
 
 dat_scored = dat_loaded %>% 
   mutate(
+        TEQ = TEQ_sum,
+        OASIS = OASIS_sum,
+        KMSS = KMSS_sum,
+        Religiosity = faith,
            # Negative-Difficulty identifying feelings 
         N_DIF = rowSums(across(starts_with(c("PAQ_2","PAQ_8","PAQ_14","PAQ_20")))),
         
@@ -217,119 +274,43 @@ dat_scored = dat_loaded %>%
         PAQ = rowSums(across(ends_with(c("PAQ_1", "PAQ_2", "PAQ_3", "PAQ_4", "PAQ_5", "PAQ_6", "PAQ_7", 
                                "PAQ_8", "PAQ_9", "PAQ_10", "PAQ_11", "PAQ_12", "PAQ_13", "PAQ_14", 
                                "PAQ_15", "PAQ_16", "PAQ_17", "PAQ_18", "PAQ_19", "PAQ_20", "PAQ_21", 
-                               "PAQ_22", "PAQ_23", "PAQ_24")))),
+                               "PAQ_22", "PAQ_23", "PAQ_24"))))
 
   )
+
+data_hs = expss::add_labelled_class(data_hs)
 ```
 
-
-
 ```{r dataCheck, include=FALSE}
-#........................................................................................
-# zero std deviation
-dat_scored <-  dat_scored %>% 
-  mutate(
-    std_TILS_dev = pmap_dbl(list(TILS_1, TILS_2, TILS_3), ~ sd(c(...))),
-    std_BFI_N_dev = pmap_dbl(list(BFI_N_1, BFI_N_2, BFI_N_3, BFI_N_4, BFI_N_5, BFI_N_6,BFI_N_7,BFI_N_8), ~ sd(c(...))),
-    std_BFI_A_dev = pmap_dbl(list(BFI_A_1,BFI_A_2,BFI_A_3,BFI_A_4,BFI_A_5,BFI_A_6,BFI_A_7,BFI_A_8,BFI_A_9), ~ sd(c(...))),
-    std_OASIS_dev = pmap_dbl(list(OASIS_1,OASIS_2,OASIS_3,OASIS_4,OASIS_5), ~ sd(c(...))),
-    std_ODSIS_dev = pmap_dbl(list(ODSIS_1,ODSIS_2,ODSIS_3,ODSIS_4,ODSIS_5), ~ sd(c(...))),
-    std_BFI_O_dev = pmap_dbl(list(BFI_O_1,BFI_O_2,BFI_O_3,BFI_O_4,BFI_O_5,BFI_O_6,BFI_O_7,BFI_O_8,BFI_O_9, BFI_O_10), ~ sd(c(...))),
-    std_BFI_E_dev = pmap_dbl(list(BFI_E_1,BFI_E_2,BFI_E_3,BFI_E_4,BFI_E_5,BFI_E_6,BFI_E_7,BFI_E_8), ~ sd(c(...))),
-    std_BFI_C_dev = pmap_dbl(list(BFI_C_1,BFI_C_2,BFI_C_3,BFI_C_4,BFI_C_5,BFI_C_6,BFI_C_7,BFI_C_8,BFI_C_9), ~ sd(c(...))),
-    std_RSES_dev = pmap_dbl(list(RSES_1,RSES_2,RSES_3,RSES_4,RSES_5,RSES_6,RSES_7,RSES_8,RSES_9,RSES_10), ~ sd(c(...)))
-  ) 
-
-# this has to be separate mutate, otherwise zeros are everywhere
-data_hs_uncleaned <- data_hs_uncleaned %>% 
-  mutate(null_std = rowSums(select(., starts_with('std_')) == '0', na.rm = TRUE),
-         low_q_res_std = ifelse(null_std >= 3, "LQ", "HQ"))
-
-# data$low_q_res_std %>% table
-# data %>% filter(low_q_res_std %in% "LQ") %>% select(Personal_source) %>% table
-
-data_hs_low_sd_cleaned <- data_hs_uncleaned %>% 
-  filter(low_q_res_std %in% "HQ")
 #.................................................................................................
-
-# define low (LQ) and high quality (HQ) respondents
-data_hs_hq = data_hs_low_sd_cleaned %>% 
-  mutate(low_q_res = if_else(height.qualit == FALSE |
-                               weigh.qual == FALSE |
-                               speeder == TRUE |
-                               Age.quality == FALSE, "LQ","HQ")) %>%  
-  filter(low_q_res ==  "HQ")
-  
-#exclusion of respondents under 18 years of age
-data_hs_hq_age <- data_hs_hq %>% 
-  filter(Age >= 18)
-
-# remove empty rows
-data_hs_hq_rm_emp_TILS = data_hs_hq_age %>% 
-  filter(!if_all(starts_with("TILS_"), ~is.na(.)))
-
 # remove non Czechs 
-data_hs_czechs = data_hs_hq_rm_emp_TILS %>% 
-  filter(Country == "1")
+data_hs_czechs = dat_scored %>% 
+  filter(Country_origin  == "Czech")
+
+data_hs = data_hs_czechs
 
 ```
 
 ```{r outliers screening, inconsistent responding detection, include=FALSE}
 #..........................................................................................................
-out_MAD.1.dat.BFI_O=outliers_mad(data_hs$BFI_O, b = 1.4826,threshold = 2.5, na.rm = T) 
-
-# data_hs %>% dplyr::filter(BFI_O %in% out_MAD.1.dat.BFI_O$outliers) %>%
-#   select(starts_with(c("TILS","RSES","Age","Code","BFI_O",
-#                        "BFI_N_"))) %>% View()
-
-out_MAD.1.dat.BFI_N=outliers_mad(data_hs$BFI_N, b = 1.4826,threshold = 2.5, na.rm = T) 
-
-# data_hs %>% dplyr::filter(BFI_N %in% out_MAD.1.dat.BFI_N$outliers) %>%
-#   select(starts_with(c("TILS","RSES","Age","Code",
-#                        "BFI_N_"))) %>% View()
-
-out_MAD.1.dat.BFI_C=outliers_mad(data_hs$BFI_C, b = 1.4826,threshold = 2.5, na.rm = T) 
-
-# data_hs %>% dplyr::filter(BFI_C %in% out_MAD.1.dat.BFI_C$outliers) %>%
-#   select(starts_with(c("TILS","RSES","Age","Code",
-#                        "BFI_C_"))) %>% View()
-
-out_MAD.1.dat.BFI_A=outliers_mad(data_hs$BFI_A, b = 1.4826,threshold = 2.5, na.rm = T) 
-
-# data_hs %>% dplyr::filter(BFI_A %in% out_MAD.1.dat.BFI_A$outliers) %>%
-# select(starts_with(c("TILS","RSES","Age","Code",
-#                      "BFI_A"))) %>% View()
-
-out_MAD.1.dat.BFI_E=outliers_mad(data_hs$BFI_E, b = 1.4826,threshold = 2.5, na.rm = T) 
-
-# data_hs %>% dplyr::filter(BFI_E %in% out_MAD.1.dat.BFI_E$outliers) %>%
-  # select(starts_with(c("TILS","RSES","Age","Code",
-  #                      "BFI_E"))) %>% View()
-
-out_MAD.1.dat.RSES=outliers_mad(data_hs$RSES, b = 1.4826,threshold = 2.5, na.rm = T) 
-
-# data_hs %>% dplyr::filter(RSES %in% out_MAD.1.dat.RSES$outliers) %>%
-# select(starts_with(c("TILS","RSES","Age","Code",
-#                      "RSES","BFI_"))) %>% View()
-
-out_MAD.1.dat.TILS=outliers_mad(data_hs$TILS, b = 1.4826,threshold = 2.5, na.rm = T) 
+out_MAD.1.dat.G_EOT=outliers_mad(data_hs$G_EOT, b = 1.4826,threshold = 2.5, na.rm = T) 
 # 
-# data_hs %>% dplyr::filter(TILS %in% out_MAD.1.dat.TILS$outliers) %>%
-# select(starts_with(c("TILS","RSES","Age","Code",
-#                      "BFI_"))) %>% View()
+# data_hs %>% dplyr::filter(G_EOT %in% out_MAD.1.dat.G_EOT$outliers) %>%
+#   select(starts_with(c("PAQ_","TEQ_","Age","Code","OASIS_","KMSS_"))) %>% View()
+
+out_MAD.1.dat.TEQ=outliers_mad(data_hs$TEQ, b = 1.4826,threshold = 2.5, na.rm = T) 
+ 
+# data_hs %>% dplyr::filter(TEQ %in% out_MAD.1.dat.TEQ$outliers) %>%
+#   select(starts_with(c("PAQ_","TEQ_","Age","Code","OASIS_","KMSS_"))) %>% View()
 
 out_MAD.1.dat.OASIS=outliers_mad(data_hs$OASIS, b = 1.4826,threshold = 2.5, na.rm = T) 
- 
 # data_hs %>% dplyr::filter(OASIS %in% out_MAD.1.dat.OASIS$outliers) %>%
-# select(starts_with(c("OASIS","RSES","Age","Code",
-#                      "BFI_"))) %>% View()
-
-out_MAD.1.dat.ODSIS=outliers_mad(data_hs$ODSIS, b = 1.4826,threshold = 2.5, na.rm = T) 
- 
-# data_hs %>% dplyr::filter(ODSIS %in% out_MAD.1.dat.ODSIS$outliers) %>%
-# select(starts_with(c("ODSIS","RSES","Age","Code",
-#                      "BFI_"))) %>% View()
-
+#     select(starts_with(c("PAQ_","TEQ_","Age","Code","OASIS_","KMSS_"))) %>% View()
+  
+  
+out_MAD.1.dat.KMSS=outliers_mad(data_hs$KMSS, b = 1.4826,threshold = 2.5, na.rm = T) 
+#  data_hs %>% dplyr::filter(KMSS %in% out_MAD.1.dat.KMSS$outliers) %>%
+# select(starts_with(c("PAQ_","TEQ_","Age","Code","OASIS_","KMSS_"))) %>% View()
 
 # code needed fot determination of total number of outliers in our data
 outliers_objects_MAD = mget(ls(pattern = "out_MAD")) 
@@ -346,10 +327,12 @@ number_of_outliers <- number_of_outliers_list %>%
 ```
 
 ```{r missing data analysis, include=FALSE}
-MCAR.t=MissMech::TestMCARNormality(data = data_hs %>% select(starts_with(c("BFI_N_","BFI_O_","BFI_C_","BFI_A_","BFI_E_","TILS_1","TILS_2","TILS_3","OASIS_","ODSIS_", "RSES_","Age","Gender"))) %>% select(!ends_with(c("order","Age.quality"))) %>% mutate_all(~as.numeric(.)))
-# it was find out that when PANAS items are included, data were not missing at MCAR level, however, as the PANAS data were not the subject of the main analysis, it was decided to keep 
+# KMSS was not included because it is obvious that it will be missing in those who are not in relationship
+MCAR.t=MissMech::TestMCARNormality(data = data_hs %>% 
+                                     select(starts_with(c("TEQ_","OASIS_","PAQ_","Gender","Age","Education"))) %>%
+  select(!ends_with(c("order","Age.quality","sum","mean"))) %>% mutate_all(~as.numeric(.)))
 
-scales_used_in_analysis <- c("BFI_N","BFI_O","BFI_C","BFI_A","BFI_E","OASIS","ODSIS","RSES","TILS")
+scales_used_in_analysis <- c("OASIS","TEQ","G_EOT")
 list_of_missing_values_in_scales <- list()
 
 for (i in seq_along(scales_used_in_analysis)) {
@@ -371,27 +354,386 @@ per.male_female.hs=table(data_hs$Gender)/length(data_hs$Gender)
 
 <!-- MCAR test indicated that values as missing completely on random. -->
 
-```{r multivariate normality, include=FALSE}
+```{r multivariate normality, message=FALSE, warning=FALSE, include=FALSE}
 # MULTIVARIATE NORMALITY 
 # TILS - HS dataset
-multvar.norm <- QuantPsyc::mult.norm(select(data_hs, matches(c("TILS_\\d"))))
+multvar.norm <- QuantPsyc::mult.norm(select(data_hs, matches(c("TEQ_\\d|PAQ_\\d|KMSS_\\d"))) %>% mutate_all(~as.numeric(.)))
+multvar.norm$mult.test
 ```
+
+Finally, we removed (`r nrow(dat_scored)-nrow(data_hs_czechs)`) participants because they were not Czech nationality. Thus the final number of participants was: `r nrow(data_hs_czechs)` (Age: *M* = `r mean(data_hs_czechs$Age, na.rm = T) %>% round(digits = 2)`, range `r paste0(min(data_hs_czechs$Age,na.rm = T))` - `r max(data_hs_czechs$Age,na.rm = T)`, *SD* = `r sd(data_hs_czechs$Age, na.rm = T) %>% round(digits = 2)`; Females: `r round(per.male_female.hs[["Woman"]]*100,digits = 2)`%). 
 
 
 ## Measures
 
-```{r include=FALSE}
-TILS_rel_s1=ufs::scaleStructure(select(c("TILS_1", "TILS_2", "TILS_3"), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
-BFI_E_rel_s1=ufs::scaleStructure(select(matches(("BFI_E_\\d")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
+```{r reliability, eval=FALSE, include=FALSE}
+library(ufs)
+TILS_rel_s1=ufs::scaleStructure(
+  
+  select(starts_with(c("TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14")), .data = data_hs) %>% drop_na() %>% mutate_all(~as.numeric(.)),
+  
+  digits = 2, poly = TRUE, samples = 5000,ci = TRUE)
+
+TILS_rel_s1
+
+BFI_E_rel_s1=ufs::scaleStructure(select(starts_with(c("PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
 OASIS_rel_s1=ufs::scaleStructure(select(matches(("OASIS_\\d")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
+
+detach("package:ufs", unload=TRUE)
+
+Internal consistency of the OASIS was satisfactory: Cronbach's $\alpha$ = `r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$est,digits=2)` 95% CI[`r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$ci.lower,digits=2)` - `r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$ci.upper,digits=2)`] and McDonald's $\omega_t$ = `r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$est, digits=2 )` 95% CI[`r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$ci.lower,digits=2)` - `r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$ci.upper,digits=2)`].
 ```
 
 ### The Overall Anxiety Severity and Impairment Scale (OASIS)
-  Internal consistency of the OASIS was satisfactory: Cronbach's $\alpha$ = `r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$est,digits=2)` 95% CI[`r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$ci.lower,digits=2)` - `r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$ci.upper,digits=2)`] and McDonald's $\omega_t$ = `r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$est, digits=2 )` 95% CI[`r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$ci.lower,digits=2)` - `r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$ci.upper,digits=2)`].
-  
 
 
+## Statistical analysis
 
-```{r exportingCondaPackages}
-conda_export(envname = "structEmp")
+In first step of our data screening, we explored percentage of missing values and missing data patterns. Our investigation revealed that some values in questionnaires used were missing (`r paste(as.character(unlist(df_with_missing_val, use.names=FALSE)) %>% noquote())`). In the satisfaction with romantic relationship, analysis of missing values was not conducted as people not being in relationship automatically omitted the questionnaire assessing relationship quality. The Little Missing Completely At Random (MCAR) test indicated that there is no pattern in missing data. For this reason, missing datapoints were removed listwise. Finally, we utilized the Median Absolute Deviation (MAD) method to identify outliers. This process revealed that there were `r number_of_outliers` outliers across used questionnaires. Examination of these outlying values did not indicate a pattern of uniform responses by participants to numerous items across different questionnaires. For this reason, these participants were not excluded from the dataset. 
+
+# Restuls 
+
+## Socio-demographic results and correlation analysis
+
+Socio-demographic comparison revealed that there are significant differences between demographic groups in empathy and anxiety score. More details, regarding these differences can be found in the Table \@ref(tab:socdemtab). Correlations between the main study variables can be found in Supplementary Material 1.
+
+```{r socioDemographicComparison, message=FALSE, warning=FALSE, include=FALSE}
+# data_hs %>%
+#   select(c("Gender","Education","Income", "Family_status", "Economical_status","faith")) %>% 
+#   summarise_all(~is.labelled(.)) %>%
+#   pivot_longer(cols = everything(.)) %>% 
+#   select(value) %>%
+#   any(isTRUE(.))
+## if that is true, "as_factor" function across variables must be applyed
+
+soc_dem_tab <- psychtoolbox::mult.g.comp(
+  df = data_hs %>% mutate(across(c("Gender","Education","Income", "Family_status", "Economical_status","Religiosity"), ~as_factor(.))),
+  outcome.var = c("TEQ","OASIS"),
+  groups = c("Gender","Education","Income", "Family_status", "Economical_status","Religiosity")
+  )
+ 
+```
+
+```{r socdemtab,  echo=FALSE}
+apa_table(soc_dem_tab, caption = "Socio-demographic characteristics of participants",
+          note = "TEQ = Toronto Empathy Questionnaire, OASIS = Overall Anxiety Severity and Impairment Scale, M = mean, SD = Standard Deviation, n = number of participants") 
+```
+
+
+```{r correlation table, include=FALSE}
+# Then, we performed a correlation analysis between ROIs, empathy and age using the Pearson correlation coefficient
+
+variab.cor.data=data_hs %>% 
+  select(c("PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14","TEQ","OASIS","KMSS_1",
+    "Age",
+    "Gender",
+    "Education",
+    "OASIS_1", "OASIS_2", "OASIS_3", "OASIS_4", "OASIS_5"))
+
+# recode variables to numeric
+variab.cor.data = variab.cor.data %>% 
+  mutate_all(as.numeric) %>% 
+  as.matrix()
+
+iter.cor.teq.fin.data=corx::corx(variab.cor.data, method = "pearson", triangle = "lower", describe = c(M = mean, SD = sd), stars = c(0.05, 0.01, 0.001),note = "M = mean, SD = standard devation")
+
+# create vector of rownames
+row.nam.cor.tab=rownames(iter.cor.teq.fin.data$apa)
+
+iter.cor.teq.fin.data$apa = iter.cor.teq.fin.data$apa %>% 
+  as.data.frame() %>%   
+  mutate("M(SD)" = paste0(M," (",SD,")")) %>% 
+  select(!c("M","SD")) %>% 
+  as.data.frame(row.names = row.nam.cor.tab)
+```
+
+```{r suplementary_correlation_table_carating, include=FALSE}
+op_section <- prop_section(type = "continuous")
+close_section <- prop_section(
+    page_size = page_size(orient = "landscape", width = 15, height = 15),
+    type = "continuous")
+
+sect_properties <- prop_section(
+  page_size = page_size(width = 22.2/1.54, height = 100/2.54, orient = "portrait"),
+  type = "continuous",
+  page_margins = page_mar())
+
+ITT_tab_cor_tab = iter.cor.teq.fin.data$apa %>% as_tibble(rownames = "Variables") %>% 
+  flextable::flextable() %>%
+  flextable::footnote(i = 1, j = 1:5,
+                      value = flextable::as_paragraph(( c("Note. * p < 0.05; ** p < 0.01; *** p < 0.001; SD = standard deviation, M = mean, TEQ = Toronto Empathy Questionnaire, ACC = Anterior Cingulate Cortex, Pearson correlation coefficient was used."))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk("Supplementary Table 1: Correlation table depicting associations between empathy, cortical thickness of surface neural areas and age", props = fp_text_default(font.family = "Times New Roman"))
+    ), word_stylename = "Table Caption"
+  ) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme()
+
+if (dir.exists("Supplementary_materials") == FALSE) {
+  dir.create("Supplementary_materials")
+}
+
+# save to word
+flextable::save_as_docx(ITT_tab_cor_tab,
+                        path = "Supplementary_materials/Correlation_table.docx", pr_section = sect_properties)
+```
+
+## Network analysis 
+
+```{r bootnetEstimation, message=FALSE, warning=FALSE, include=FALSE}
+# Initial variable selection and mutation
+networkVars_OASIS <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "Age",
+    "Gender",
+    "Education",
+    "OASIS_1", "OASIS_2", "OASIS_3", "OASIS_4", "OASIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+# Selection of relevant vars 
+networkVarsReducedEGA_OASIS <- networkVars_OASIS %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+#................................................................................................................
+#................................................................................................................
+#......................................NETWORK REDUCTION.........................................................
+#................................................................................................................
+# First
+# goldbrickerOut_1_OASIS <-  networktools::goldbricker(networkVars_OASIS)
+# goldbrickerOut_1_OASIS
+# networkVars_reduced_1_OASIS <- net_reduce(data=networkVars_OASIS, badpairs=goldbrickerOut_1_OASIS, method = "best_goldbricker")
+# #.......................................................................................................
+# Second
+# goldbrickerOut_2_OASIS <-  networktools::goldbricker(networkVars_reduced_1_OASIS)
+# goldbrickerOut_2_OASIS
+# networkVars_reduced_2_OASIS <- net_reduce(data=networkVars_reduced_1_OASIS, badpairs=goldbrickerOut_2_OASIS, method = "best_goldbricker")
+# #.......................................................................................................
+# Third
+# goldbrickerOut_3_OASIS <-  networktools::goldbricker(networkVars_reduced_2_OASIS)
+# goldbrickerOut_3_OASIS # no further reductions should be done
+#................................................................................................................
+#................................................................................................................
+
+# Network Estimation
+Network_mgmReduced_OASIS <- estimateNetwork(networkVarsReducedEGA_OASIS$reduced_data, 
+                               default = "mgm",
+                               nCores = 4,
+                               type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
+                                        "g", "g", "g", "g","g",# TEQ
+                                        "g", # KMSS
+                                        "g", # Age
+                                        "c", # Gender
+                                        "c", # Education
+                                        "g", "g", "g" # OASIS - reduced (without item 1)
+                                        ), 
+                               level = c("1", "1", "1", "1", "1", "1", "1", "1",
+                                         "1", "1", "1", "1", "1", "1", "1", "2", "7", "1","1", "1"), 
+                               checkPD = TRUE, # check whether matrix is positive definite
+                               verbose = TRUE,
+                               alphaSel = "EBIC",
+                               alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
+                               alphaGam = 1,
+                               tuning = 0.5,
+                               missing = "listwise",
+                               order = 2,
+                               method = "glmnet",
+                               criterion = "EBIC",
+                               rule = "AND",
+                               )
+
+Network_mgmReduced_OASIS$results$pairwise$wadj %>% head()
+
+e_OASIS = qgraph(Network_mgmReduced_OASIS$graph, layout = "spring",
+           labels = colnames(as_tibble(networkVarsReducedEGA_OASIS$reduced_data)), 
+           DoNotPlot = TRUE,             
+           pieBorder = 1,
+           label.cex = 0.75,
+           cut = 0,
+           edge.labels = TRUE,
+           label.scale = TRUE
+       )
+
+plot(e_OASIS)
+
+plot(Network_mgmReduced_OASIS)
+
+a_OASIS =  drop_na(as_tibble(networkVarsReducedEGA_OASIS$reduced_data)) %>% as.matrix.data.frame()
+
+Network_mgm_Reduced_OASIS <- mgm::mgm(a_OASIS, 
+                               nCores = 4,
+                               method = "glmnet",
+                               type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
+                                        "g", "g", "g", "g","g", # TEQ
+                                        "g", # KMSS
+                                        "g", # Age
+                                        "c", # Gender
+                                        "c", # Education
+                                        "g", "g", "g" # OASIS - reduced 
+                                        ), 
+                               level = c("1", "1", "1", "1", "1", "1", "1", "1", # PAQ
+                                         "1", "1", "1", "1", "1", # TEQ
+                                         "1", # KMSS
+                                         "1", # Age
+                                         "2", # Gender
+                                         "7", # Education
+                                         "1","1","1" # OASIS - reduced
+                                         ), 
+                               checkPD = TRUE, # check whether matrix is positive definite
+                               verbose = TRUE,
+                               binarySign = FALSE,
+                               missing = "listwise",
+                               order = 2,                                  
+                               alphaSel = "EBIC",
+                               alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
+                               tuning = 0.5,
+                               stepwise= TRUE, # extensive model search (if GGM is selected)
+                               corMethod = "cor_auto",
+                               criterion = "EBIC",
+                               rule = "AND",
+                               lambdaSel = "EBIC",
+                               lambdaGam = 0.5,
+                               alphaGam = 1,
+                               k = 2,
+                               scale = TRUE,
+                               saveModels = TRUE
+                               )
+
+Network_mgm_Reduced_OASIS$pairwise$wadj %>% head()
+
+FactorGraph(Network_mgm_Reduced_OASIS, edge.labels = TRUE, PairwiseAsEdge = TRUE, labels = colnames(as_tibble(networkVarsReducedEGA_OASIS$reduced_data)), layout = "spring")
+
+qgraph(Network_mgm_Reduced_OASIS$pairwise$wadj, layout = "spring", 
+       edge.color = Network_mgm_Reduced_OASIS$pairwise$edgecolor,
+       labels = colnames(as_tibble(networkVarsReducedEGA_OASIS$reduced_data)),
+       edge.labels = TRUE
+       )
+
+Network_mgm_OASIS <- estimateNetwork(networkVars_OASIS, 
+                               default = "mgm",
+                               nCores = 4,
+                               type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
+                                        "g", "g", "g", "g","g", "g", "g", # TEQ
+                                        "g", # Age
+                                        "c", # Gender
+                                        "c", # Education
+                                        "g", # KMSS 
+                                        "g", "g", "g", "g","g" # OASIS
+                                        ), 
+                               checkPD = TRUE, # check whether matrix is positive definite
+                               verbose = TRUE,
+                               alphaSel = "EBIC",
+                               stepwise= TRUE, # extensive model search (if GGM is selected)
+                               corMethod = "cor_auto",
+                               criterion = "EBIC",
+                               rule = "AND",
+                               tuning = 0.5
+                               )
+
+plot(Network_mgm_OASIS)
+
+bootnet(Network_mgm_OASIS)
+
+Network_mgm_OASIS %>% plot()
+
+# bootnet::bootstrap
+
+
+?mgm::mgm()
+```
+
+```{r ODSISNetwork}
+# Initial variable selection and mutation
+networkVars_ODSIS <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "Age",
+    "Gender",
+    "Education",
+    "ODSIS_1", "ODSIS_2", "ODSIS_3", "ODSIS_4", "ODSIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+# Selection of relevant vars 
+networkVarsReducedEGA_ODSIS <- networkVars_ODSIS %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+#................................................................................................................
+#................................................................................................................
+#......................................NETWORK REDUCTION.........................................................
+#................................................................................................................
+# First
+# goldbrickerOut_1_ODSIS <-  networktools::goldbricker(networkVars_ODSIS)
+# goldbrickerOut_1_ODSIS
+# networkVars_reduced_1_ODSIS <- net_reduce(data=networkVars_ODSIS, badpairs=goldbrickerOut_1_ODSIS, method = "best_goldbricker")
+# #.......................................................................................................
+# Second
+# goldbrickerOut_2_ODSIS <-  networktools::goldbricker(networkVars_reduced_1_ODSIS)
+# goldbrickerOut_2_ODSIS
+# networkVars_reduced_2_ODSIS <- net_reduce(data=networkVars_reduced_1_ODSIS, badpairs=goldbrickerOut_2_ODSIS, method = "best_goldbricker")
+# #.......................................................................................................
+# Third
+# goldbrickerOut_3_ODSIS <-  networktools::goldbricker(networkVars_reduced_2_ODSIS)
+# goldbrickerOut_3_ODSIS # no further reductions should be done
+#................................................................................................................
+#................................................................................................................
+
+# Network Estimation
+Network_mgmReduced_ODSIS <- estimateNetwork(networkVarsReducedEGA_ODSIS$reduced_data, 
+                               default = "mgm",
+                               nCores = 4,
+                               type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
+                                        "g", "g", "g", "g","g",# TEQ
+                                        "g", # KMSS
+                                        "g", # Age
+                                        "c", # Gender
+                                        "c", # Education
+                                        "g", "g" # ODSIS - reduced (without item 1)
+                                        ), 
+                               level = c("1", "1", "1", "1", "1", "1", "1", "1",
+                                         "1", "1", "1", "1", "1", "1", "1", "2", "7", "1","1"), 
+                               checkPD = TRUE, # check whether matrix is positive definite
+                               verbose = TRUE,
+                               alphaSel = "EBIC",
+                               alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
+                               alphaGam = 1,
+                               tuning = 0.5,
+                               missing = "listwise",
+                               order = 2,
+                               method = "glmnet",
+                               criterion = "EBIC",
+                               rule = "AND",
+                               )
+
+Network_mgmReduced_ODSIS$results$pairwise$wadj %>% head()
+
+e_ODSIS = qgraph(Network_mgmReduced_ODSIS$graph, layout = "spring",
+           labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS$reduced_data)), 
+           DoNotPlot = TRUE,             
+           pieBorder = 1,
+           label.cex = 0.75,
+           cut = 0,
+           edge.labels = TRUE,
+           label.scale = TRUE
+       )
+
+plot(e_ODSIS)
+
+
+```
+
+```{r exportingCondaPackages, include=FALSE}
+reticulate::conda_export(envname = "structEmp")
+renv::isolate()
+
 ```
