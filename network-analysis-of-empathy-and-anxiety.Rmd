@@ -485,9 +485,10 @@ flextable::save_as_docx(ITT_tab_cor_tab,
 
 ## Network analysis 
 
-```{r bootnetEstimation, message=FALSE, warning=FALSE, include=FALSE}
+```{r nwtworkOASISAdjustedEffect, message=FALSE, warning=FALSE, include=FALSE}
+
 # Initial variable selection and mutation
-networkVars_OASIS <- data_hs %>%
+networkVars_OASIS_adjusted <- data_hs %>%
   select(c(
     "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
     "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
@@ -500,33 +501,14 @@ networkVars_OASIS <- data_hs %>%
   mutate_all(~as.integer(.)) 
 
 # Selection of relevant vars 
-networkVarsReducedEGA_OASIS <- networkVars_OASIS %>% 
+networkVarsReducedEGA_OASIS_adjusted <- networkVars_OASIS_adjusted %>% 
   EGAnet::UVA(., verbose = TRUE)
 
-#................................................................................................................
-#................................................................................................................
-#......................................NETWORK REDUCTION.........................................................
-#................................................................................................................
-# First
-# goldbrickerOut_1_OASIS <-  networktools::goldbricker(networkVars_OASIS)
-# goldbrickerOut_1_OASIS
-# networkVars_reduced_1_OASIS <- net_reduce(data=networkVars_OASIS, badpairs=goldbrickerOut_1_OASIS, method = "best_goldbricker")
-# #.......................................................................................................
-# Second
-# goldbrickerOut_2_OASIS <-  networktools::goldbricker(networkVars_reduced_1_OASIS)
-# goldbrickerOut_2_OASIS
-# networkVars_reduced_2_OASIS <- net_reduce(data=networkVars_reduced_1_OASIS, badpairs=goldbrickerOut_2_OASIS, method = "best_goldbricker")
-# #.......................................................................................................
-# Third
-# goldbrickerOut_3_OASIS <-  networktools::goldbricker(networkVars_reduced_2_OASIS)
-# goldbrickerOut_3_OASIS # no further reductions should be done
-#................................................................................................................
-#................................................................................................................
-
 # Network Estimation
-Network_mgmReduced_OASIS <- estimateNetwork(networkVarsReducedEGA_OASIS$reduced_data, 
+Network_mgmReduced_OASIS_adjusted <- estimateNetwork(networkVarsReducedEGA_OASIS_adjusted$reduced_data, 
                                default = "mgm",
                                nCores = 4,
+                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is writen here in full
                                type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
                                         "g", "g", "g", "g","g",# TEQ
                                         "g", # KMSS
@@ -550,10 +532,10 @@ Network_mgmReduced_OASIS <- estimateNetwork(networkVarsReducedEGA_OASIS$reduced_
                                rule = "AND",
                                )
 
-Network_mgmReduced_OASIS$results$pairwise$wadj %>% head()
+Network_mgmReduced_OASIS_adjusted$results$pairwise$wadj %>% head()
 
-e_OASIS = qgraph(Network_mgmReduced_OASIS$graph, layout = "spring",
-           labels = colnames(as_tibble(networkVarsReducedEGA_OASIS$reduced_data)), 
+e_OASIS_adjusted <- qgraph(Network_mgmReduced_OASIS_adjusted$graph, layout = "spring",
+           labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)), 
            DoNotPlot = TRUE,             
            pieBorder = 1,
            label.cex = 0.75,
@@ -562,13 +544,13 @@ e_OASIS = qgraph(Network_mgmReduced_OASIS$graph, layout = "spring",
            label.scale = TRUE
        )
 
-plot(e_OASIS)
+plot(e_OASIS_adjusted)
 
-plot(Network_mgmReduced_OASIS)
+plot(Network_mgmReduced_OASIS_adjusted)
 
-a_OASIS =  drop_na(as_tibble(networkVarsReducedEGA_OASIS$reduced_data)) %>% as.matrix.data.frame()
+a_OASIS_adjusted <-  drop_na(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)) %>% as.matrix.data.frame()
 
-Network_mgm_Reduced_OASIS <- mgm::mgm(a_OASIS, 
+Network_mgm_Reduced_OASIS_adjusted <- mgm::mgm(a_OASIS_adjusted, 
                                nCores = 4,
                                method = "glmnet",
                                type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
@@ -607,17 +589,17 @@ Network_mgm_Reduced_OASIS <- mgm::mgm(a_OASIS,
                                saveModels = TRUE
                                )
 
-Network_mgm_Reduced_OASIS$pairwise$wadj %>% head()
+Network_mgm_Reduced_OASIS_adjusted$pairwise$wadj %>% head()
 
-FactorGraph(Network_mgm_Reduced_OASIS, edge.labels = TRUE, PairwiseAsEdge = TRUE, labels = colnames(as_tibble(networkVarsReducedEGA_OASIS$reduced_data)), layout = "spring")
+FactorGraph(Network_mgm_Reduced_OASIS_adjusted, edge.labels = TRUE, PairwiseAsEdge = TRUE, labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)), layout = "spring")
 
-qgraph(Network_mgm_Reduced_OASIS$pairwise$wadj, layout = "spring", 
-       edge.color = Network_mgm_Reduced_OASIS$pairwise$edgecolor,
-       labels = colnames(as_tibble(networkVarsReducedEGA_OASIS$reduced_data)),
+qgraph(Network_mgm_Reduced_OASIS_adjusted$pairwise$wadj, layout = "spring", 
+       edge.color = Network_mgm_Reduced_OASIS_adjusted$pairwise$edgecolor,
+       labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)),
        edge.labels = TRUE
        )
 
-Network_mgm_OASIS <- estimateNetwork(networkVars_OASIS, 
+Network_mgm_OASIS_adjusted <- estimateNetwork(networkVars_OASIS_adjusted, 
                                default = "mgm",
                                nCores = 4,
                                type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
@@ -638,11 +620,13 @@ Network_mgm_OASIS <- estimateNetwork(networkVars_OASIS,
                                tuning = 0.5
                                )
 
-plot(Network_mgm_OASIS)
+plot(Network_mgm_OASIS_adjusted)
 
-bootnet(Network_mgm_OASIS)
+bootnet(Network_mgm_OASIS_adjusted)
 
-Network_mgm_OASIS %>% plot()
+Network_mgm_OASIS_adjusted %>% plot()
+
+# bootnet::bootstrap
 
 # bootnet::bootstrap
 
@@ -731,6 +715,20 @@ plot(e_ODSIS)
 
 
 ```
+
+
+```{r}
+# Obtain average layout (function from qgraph)
+Layout <- averageLayout(Network_mgmReduced_OASIS, Network_mgmReduced_ODSIS)
+
+# plot both networks:
+layout(t(1:2))
+qgraph(net1, layout = Layout, theme = "colorblind", title = "psychonetrics", 
+       labels = obsvars)
+qgraph(net2, layout = Layout, theme = "colorblind", title = "ggmModSelect",
+       labels = obsvars)
+```
+
 
 ```{r exportingCondaPackages, include=FALSE}
 reticulate::conda_export(envname = "structEmp")
