@@ -118,6 +118,7 @@ library(tibble)
 library(broom)
 library(psych)
 library(Routliers)
+library(qgraph)
 library("papaja")
 r_refs("r-references.bib")
 
@@ -132,7 +133,7 @@ apa_theme <- function (ft) {
     flextable::border_remove() %>%
     flextable::hline_top(border = officer::fp_border(width = 1), part = "all") %>%
     flextable::hline_bottom(border = officer::fp_border(width = 1), part = "all") %>%
-    flextable::autofit()f
+    flextable::autofit()
 }
 
 ```
@@ -278,7 +279,7 @@ dat_scored = dat_loaded %>%
 
   )
 
-data_hs = expss::add_labelled_class(data_hs)
+dat_scored = expss::add_labelled_class(dat_scored)
 ```
 
 ```{r dataCheck, include=FALSE}
@@ -485,6 +486,8 @@ flextable::save_as_docx(ITT_tab_cor_tab,
 
 ## Network analysis 
 
+<!-- OASIS -->
+
 ```{r nwtworkOASISAdjustedEffect, message=FALSE, warning=FALSE, include=FALSE}
 
 # Initial variable selection and mutation
@@ -532,12 +535,12 @@ Network_mgmReduced_OASIS_adjusted <- estimateNetwork(networkVarsReducedEGA_OASIS
                                rule = "AND",
                                )
 
-Network_mgmReduced_OASIS_adjusted$results$pairwise$wadj %>% head()
-
 e_OASIS_adjusted <- qgraph(Network_mgmReduced_OASIS_adjusted$graph, layout = "spring",
            labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)), 
            DoNotPlot = TRUE,             
            pieBorder = 1,
+           # bg = "black",
+           title = "Adjusted Network",
            label.cex = 0.75,
            cut = 0,
            edge.labels = TRUE,
@@ -546,29 +549,52 @@ e_OASIS_adjusted <- qgraph(Network_mgmReduced_OASIS_adjusted$graph, layout = "sp
 
 plot(e_OASIS_adjusted)
 
-plot(Network_mgmReduced_OASIS_adjusted)
+```
 
-a_OASIS_adjusted <-  drop_na(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)) %>% as.matrix.data.frame()
+```{r nwtworkOASISCrudeEffect, message=FALSE, warning=FALSE, include=FALSE}
 
-Network_mgm_Reduced_OASIS_adjusted <- mgm::mgm(a_OASIS_adjusted, 
+# Initial variable selection and mutation
+networkVars_OASIS_crude <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "OASIS_1", "OASIS_2", "OASIS_3", "OASIS_4", "OASIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+# Selection of relevant vars 
+networkVarsReducedEGA_OASIS_crude <- networkVars_OASIS_crude %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+groups <- structure(list(Alexithymia = c(1,2,3,4,5,6,7), 
+                         Empathy = c(8,9,10,11,12), 
+                         "Relationship satisfaction" = c(13),
+                         Depresssion = c(14,15,16)
+                         ), 
+                    Names = c("Alexithymia", 
+                              "Empathy",
+                              "Relationship satisfaction",
+                              "Depression"
+                              )
+                    )
+
+
+# Network Estimation
+Network_mgmReduced_OASIS_crude <- mgm::mgm(drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data,)) %>% as.matrix.data.frame(), 
+                               default = "mgm",
                                nCores = 4,
-                               method = "glmnet",
-                               type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
-                                        "g", "g", "g", "g","g", # TEQ
+                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is writen here in full
+                               type = c("g", "g", "g", "g","g", "g", "g",  # PAQ
+                                        "g", "g", "g", "g","g",# TEQ
                                         "g", # KMSS
-                                        "g", # Age
-                                        "c", # Gender
-                                        "c", # Education
-                                        "g", "g", "g" # OASIS - reduced 
+                                        # "g", # Age
+                                        # "c", # Gender
+                                        # "c", # Education
+                                        "g", "g", "g" # OASIS - reduced (without item 1)
                                         ), 
-                               level = c("1", "1", "1", "1", "1", "1", "1", "1", # PAQ
-                                         "1", "1", "1", "1", "1", # TEQ
-                                         "1", # KMSS
-                                         "1", # Age
-                                         "2", # Gender
-                                         "7", # Education
-                                         "1","1","1" # OASIS - reduced
-                                         ), 
+                               level = c("1", "1", "1", "1", "1", "1", "1",
+                                         "1", "1", "1", "1", "1", "1", "1","1", "1"), 
                                checkPD = TRUE, # check whether matrix is positive definite
                                verbose = TRUE,
                                binarySign = FALSE,
@@ -589,54 +615,54 @@ Network_mgm_Reduced_OASIS_adjusted <- mgm::mgm(a_OASIS_adjusted,
                                saveModels = TRUE
                                )
 
-Network_mgm_Reduced_OASIS_adjusted$pairwise$wadj %>% head()
 
-FactorGraph(Network_mgm_Reduced_OASIS_adjusted, edge.labels = TRUE, PairwiseAsEdge = TRUE, labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)), layout = "spring")
+pred_obj  <- predict(Network_mgmReduced_OASIS_crude, drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)) %>% as.matrix.data.frame(),
+errorCon = c("R2"))
 
-qgraph(Network_mgm_Reduced_OASIS_adjusted$pairwise$wadj, layout = "spring", 
-       edge.color = Network_mgm_Reduced_OASIS_adjusted$pairwise$edgecolor,
-       labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)),
-       edge.labels = TRUE
+# Define the colors for the edges
+edge_colors <- c("yellow","red")  # Replace with your colors
+
+p <- ncol(networkVarsReducedEGA_OASIS_crude$reduced_data)
+
+
+e_OASIS_crude <- qgraph(
+  Network_mgmReduced_OASIS_crude$pairwise$wadj,
+  layout = "spring",
+           labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)), 
+           DoNotPlot = TRUE,
+           groups = groups,
+           #pieBorder = 1,
+           pie = pred_obj$error[,2], # provide errors as input
+         pieColor = rep('#377EB8',p),
+         edge.color = Network_mgmReduced_OASIS_crude$pairwise$edgecolor,
+           title = "Crude Network",
+           label.cex = 0.75,
+           cut = 0,
+           edge.labels = TRUE,
+           label.scale = TRUE
        )
 
-Network_mgm_OASIS_adjusted <- estimateNetwork(networkVars_OASIS_adjusted, 
-                               default = "mgm",
-                               nCores = 4,
-                               type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
-                                        "g", "g", "g", "g","g", "g", "g", # TEQ
-                                        "g", # Age
-                                        "c", # Gender
-                                        "c", # Education
-                                        "g", # KMSS 
-                                        "g", "g", "g", "g","g" # OASIS
-                                        ), 
-                               checkPD = TRUE, # check whether matrix is positive definite
-                               verbose = TRUE,
-                               alphaSel = "EBIC",
-                               stepwise= TRUE, # extensive model search (if GGM is selected)
-                               corMethod = "cor_auto",
-                               criterion = "EBIC",
-                               rule = "AND",
-                               tuning = 0.5
-                               )
+plot(e_OASIS_crude)
 
-plot(Network_mgm_OASIS_adjusted)
+# Set up the plotting area to have 1 row and 2 columns
+par(mfrow=c(1,2))
 
-bootnet(Network_mgm_OASIS_adjusted)
+# Plot the 'adjusted' network
+plot(e_OASIS_adjusted)
 
-Network_mgm_OASIS_adjusted %>% plot()
+# Plot the 'crude' network
+plot(e_OASIS_crude)
 
-# bootnet::bootstrap
-
-# bootnet::bootstrap
-
-
-?mgm::mgm()
+# Reset the plotting area to default (optional)
+par(mfrow=c(1,1))
 ```
 
-```{r ODSISNetwork}
+<!-- ODSIS -->
+
+```{r nwtworkODSISAdjustedEffect, message=FALSE, warning=FALSE, include=FALSE}
+
 # Initial variable selection and mutation
-networkVars_ODSIS <- data_hs %>%
+networkVars_ODSIS_adjusted <- data_hs %>%
   select(c(
     "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
     "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
@@ -648,34 +674,38 @@ networkVars_ODSIS <- data_hs %>%
            )) %>% 
   mutate_all(~as.integer(.)) 
 
+
 # Selection of relevant vars 
-networkVarsReducedEGA_ODSIS <- networkVars_ODSIS %>% 
+networkVarsReducedEGA_ODSIS_adjusted_preliminary <- networkVars_ODSIS_adjusted %>% 
   EGAnet::UVA(., verbose = TRUE)
 
-#................................................................................................................
-#................................................................................................................
-#......................................NETWORK REDUCTION.........................................................
-#................................................................................................................
-# First
-# goldbrickerOut_1_ODSIS <-  networktools::goldbricker(networkVars_ODSIS)
-# goldbrickerOut_1_ODSIS
-# networkVars_reduced_1_ODSIS <- net_reduce(data=networkVars_ODSIS, badpairs=goldbrickerOut_1_ODSIS, method = "best_goldbricker")
-# #.......................................................................................................
-# Second
-# goldbrickerOut_2_ODSIS <-  networktools::goldbricker(networkVars_reduced_1_ODSIS)
-# goldbrickerOut_2_ODSIS
-# networkVars_reduced_2_ODSIS <- net_reduce(data=networkVars_reduced_1_ODSIS, badpairs=goldbrickerOut_2_ODSIS, method = "best_goldbricker")
-# #.......................................................................................................
-# Third
-# goldbrickerOut_3_ODSIS <-  networktools::goldbricker(networkVars_reduced_2_ODSIS)
-# goldbrickerOut_3_ODSIS # no further reductions should be done
-#................................................................................................................
-#................................................................................................................
+networkVarsReducedEGA_ODSIS_adjusted_preliminary$reduced_data
+#-..--------------------------------------------------------------------------.
+# Initial variable selection and mutation - however item 5 was removed due to topological overlap with item 4. However, item five focus directly on social relationship more related with empathy than on: "How much has your depression affected your ability to perform at work, at school or at home?". Thus, item 4 was removed from df insted of item 5.
+
+networkVars_ODSIS_adjusted <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "Age",
+    "Gender",
+    "Education",
+    "ODSIS_1", "ODSIS_2", "ODSIS_3", "ODSIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+# Selection of relevant vars 
+networkVarsReducedEGA_ODSIS_adjusted <- networkVars_ODSIS_adjusted %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+networkVarsReducedEGA_ODSIS_adjusted$reduced_data
 
 # Network Estimation
-Network_mgmReduced_ODSIS <- estimateNetwork(networkVarsReducedEGA_ODSIS$reduced_data, 
+Network_mgmReduced_ODSIS_adjusted <- estimateNetwork(networkVarsReducedEGA_ODSIS_adjusted$reduced_data, 
                                default = "mgm",
                                nCores = 4,
+                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is writen here in full
                                type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
                                         "g", "g", "g", "g","g",# TEQ
                                         "g", # KMSS
@@ -699,35 +729,121 @@ Network_mgmReduced_ODSIS <- estimateNetwork(networkVarsReducedEGA_ODSIS$reduced_
                                rule = "AND",
                                )
 
-Network_mgmReduced_ODSIS$results$pairwise$wadj %>% head()
-
-e_ODSIS = qgraph(Network_mgmReduced_ODSIS$graph, layout = "spring",
-           labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS$reduced_data)), 
+e_ODSIS_adjusted <- qgraph(Network_mgmReduced_ODSIS_adjusted$graph, layout = "spring",
+           labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)), 
            DoNotPlot = TRUE,             
            pieBorder = 1,
+           title = "Adjusted network",
            label.cex = 0.75,
            cut = 0,
            edge.labels = TRUE,
            label.scale = TRUE
        )
 
-plot(e_ODSIS)
+plot(e_ODSIS_adjusted)
 
+```
+
+```{r nwtworkODSISCrudeEffect, message=FALSE, warning=FALSE, include=FALSE}
+
+# Initial variable selection and mutation
+networkVars_ODSIS_crude <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "ODSIS_1", "ODSIS_2", "ODSIS_3", "ODSIS_4", "ODSIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+
+# Selection of relevant vars 
+networkVarsReducedEGA_ODSIS_crude_preliminary <- networkVars_ODSIS_crude %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+networkVarsReducedEGA_ODSIS_crude_preliminary$reduced_data
+#-..--------------------------------------------------------------------------.
+# Initial variable selection and mutation - however item 5 was removed due to topological overlap with item 4. However, item five focus directly on social relationship more related with empathy than on: "How much has your depression affected your ability to perform at work, at school or at home?". Thus, item 4 was removed from df insted of item 5.
+
+networkVars_ODSIS_crude <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "ODSIS_1", "ODSIS_3", "ODSIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+# Selection of relevant vars 
+networkVarsReducedEGA_ODSIS_crude <- networkVars_ODSIS_crude %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+networkVarsReducedEGA_ODSIS_crude$reduced_data
+
+# Network Estimation
+Network_mgmReduced_ODSIS_crude <- estimateNetwork(networkVarsReducedEGA_ODSIS_crude$reduced_data, 
+                               default = "mgm",
+                               nCores = 4,
+                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is writen here in full
+                               type = c("g", "g", "g", "g","g", "g", "g", # PAQ
+                                        "g", "g", "g", "g","g",# TEQ
+                                        "g", # KMSS
+                                        "g" # ODSIS - reduced (without item 1)
+                                        ), 
+                               level = c("1", "1", "1", "1", "1", "1", "1", # PAQ
+                                         "1", "1", "1", "1", "1", # TEQ
+                                         "1", # KMSS
+                                         "1" # ODSIS
+                                         ), 
+                               checkPD = TRUE, # check whether matrix is positive definite
+                               verbose = TRUE,
+                               alphaSel = "EBIC",
+                               alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
+                               alphaGam = 1,
+                               tuning = 0.5,
+                               missing = "listwise",
+                               order = 2,
+                               method = "glmnet",
+                               criterion = "EBIC",
+                               rule = "AND",
+                               )
+
+
+# Define the colors for the edges
+edge_colors <- c("yellow","red")  # Replace with your colors
+
+e_ODSIS_crude <- qgraph(Network_mgmReduced_ODSIS_crude$graph, layout = "spring",
+           labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS_crude$reduced_data)), 
+           DoNotPlot = TRUE,             
+           pieBorder = 1,
+           label.cex = 0.75,
+           title = "Crude network",
+           # bg = "black",
+           #edge.color = edge_colors,  # Add this line to set edge colors
+           cut = 0,
+           edge.labels = TRUE,
+           label.scale = TRUE
+       )
+
+plot(e_ODSIS_crude)
+
+
+# Set up the plotting area to have 1 row and 2 columns
+par(mfrow=c(1,2))
+
+# Plot the 'adjusted' network
+plot(e_ODSIS_adjusted)
+
+# Plot the 'crude' network
+plot(e_ODSIS_crude)
+
+# Reset the plotting area to default (optional)
+par(mfrow=c(1,1))
 
 ```
 
 
-```{r}
-# Obtain average layout (function from qgraph)
-Layout <- averageLayout(Network_mgmReduced_OASIS, Network_mgmReduced_ODSIS)
 
-# plot both networks:
-layout(t(1:2))
-qgraph(net1, layout = Layout, theme = "colorblind", title = "psychonetrics", 
-       labels = obsvars)
-qgraph(net2, layout = Layout, theme = "colorblind", title = "ggmModSelect",
-       labels = obsvars)
-```
 
 
 ```{r exportingCondaPackages, include=FALSE}
