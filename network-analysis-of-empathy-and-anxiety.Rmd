@@ -567,21 +567,10 @@ networkVars_OASIS_crude <- data_hs %>%
 networkVarsReducedEGA_OASIS_crude <- networkVars_OASIS_crude %>% 
   EGAnet::UVA(., verbose = TRUE)
 
-groups <- structure(list(Alexithymia = c(1,2,3,4,5,6,7), 
-                         Empathy = c(8,9,10,11,12), 
-                         "Relationship satisfaction" = c(13),
-                         Depresssion = c(14,15,16)
-                         ), 
-                    Names = c("Alexithymia", 
-                              "Empathy",
-                              "Relationship satisfaction",
-                              "Depression"
-                              )
-                    )
-
-
 # Network Estimation
-Network_mgmReduced_OASIS_crude <- mgm::mgm(drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data,)) %>% as.matrix.data.frame(), 
+Network_mgmReduced_OASIS_crude_function <- function(x, method, ...) {
+  method_function <- match.fun(method)
+  method_function(drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)) %>% as.matrix.data.frame(), 
                                default = "mgm",
                                nCores = 4,
                                # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is writen here in full
@@ -593,8 +582,11 @@ Network_mgmReduced_OASIS_crude <- mgm::mgm(drop_na(as_tibble(networkVarsReducedE
                                         # "c", # Education
                                         "g", "g", "g" # OASIS - reduced (without item 1)
                                         ), 
-                               level = c("1", "1", "1", "1", "1", "1", "1",
-                                         "1", "1", "1", "1", "1", "1", "1","1", "1"), 
+                               level = c("1", "1", "1", "1", "1", "1", "1", # PAQ 
+                                         "1", "1", "1", "1", "1",  # TEQ
+                                         "1", # KMSS
+                                         "1","1", "1" # OASIS 
+                                         ), 
                                checkPD = TRUE, # check whether matrix is positive definite
                                verbose = TRUE,
                                binarySign = FALSE,
@@ -607,39 +599,74 @@ Network_mgmReduced_OASIS_crude <- mgm::mgm(drop_na(as_tibble(networkVarsReducedE
                                corMethod = "cor_auto",
                                criterion = "EBIC",
                                rule = "AND",
-                               lambdaSel = "EBIC",
-                               lambdaGam = 0.5,
+                              # # These three parameters must be unchecked in MGM but checked in the estimateNetwork function
+                              # lambdaSel = "EBIC",
+                              # lambdaGam = 0.5,
+                              # k = 2,
                                alphaGam = 1,
-                               k = 2,
                                scale = TRUE,
-                               saveModels = TRUE
+                               saveModels = TRUE,
+                               ...,
                                )
+}
+
+Network_mgmReduced_OASIS_crude <- Network_mgmReduced_OASIS_crude_function(method = "mgm", lambdaSel = "EBIC", lambdaGam = 0.5, k = 2)
 
 
 pred_obj  <- predict(Network_mgmReduced_OASIS_crude, drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)) %>% as.matrix.data.frame(),
 errorCon = c("R2"))
 
-# Define the colors for the edges
-edge_colors <- c("yellow","red")  # Replace with your colors
+# https://psych-networks.com/two-new-papers-determine-predictability-symptom-networks/ 
 
 p <- ncol(networkVarsReducedEGA_OASIS_crude$reduced_data)
 
 
+groups <- structure(list(Alexithymia = c(1,2,3,4,5,6,7), 
+                         Empathy = c(8,9,10,11,12), 
+                         "Relationship satisfaction" = c(13),
+                         Depresssion = c(14,15,16)
+                         ), 
+                    Names = c("Alexithymia", 
+                              "Empathy",
+                              "Relationship satisfaction",
+                              "Depression"
+                              )
+                    )
+
+library(Hmisc)
+selected_vars <- data_hs %>% 
+    select(names(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)))
+
+labels <- sapply(selected_vars, function(x) label(x))
+labels_clean <-  captured_output <- capture.output(cat(labels, sep = "\n"))
+
+
 e_OASIS_crude <- qgraph(
-  Network_mgmReduced_OASIS_crude$pairwise$wadj,
-  layout = "spring",
+           Network_mgmReduced_OASIS_crude$pairwise$wadj,
+           layout = "spring",
            labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)), 
            DoNotPlot = TRUE,
            groups = groups,
            #pieBorder = 1,
-           pie = pred_obj$error[,2], # provide errors as input
-         pieColor = rep('#377EB8',p),
-         edge.color = Network_mgmReduced_OASIS_crude$pairwise$edgecolor,
+           pie = pred_obj$error[,2], # provide R2 as input
+           pieColor = rep('#377EB8',p),
+           edge.color = Network_mgmReduced_OASIS_crude$pairwise$edgecolor,
            title = "Crude Network",
            label.cex = 0.75,
            cut = 0,
-           edge.labels = TRUE,
-           label.scale = TRUE
+    legend = T, # should a legend be plotted?
+    label.scale = TRUE,
+    legend.cex = 0.5, # size of the legend
+    
+    # Make edges rounded
+    curveAll = TRUE
+    
+    # Edge weights print argument
+    #edge.labels = TRUE
+    
+    # Node labels arguments..........................................................
+    # legend.mode = 'style2', # default is 'style1', different way to show legend
+    #nodeNames = labels_clean
        )
 
 plot(e_OASIS_crude)
