@@ -142,6 +142,52 @@ if(!dir.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/")){
   dir.create("~/Supplementary_materials/Bootstrapped_results/dataframes", recursive = TRUE)
 }
 
+small_boot_table <- function(bootnet_output){
+  bootnet_output = summary(OASIS_crude_boot_df_non_para) %>% 
+  filter(type == "edge" & !sample ==0) %>%
+    ungroup() %>%  
+    select(id, sample, mean, CIlower, CIupper) %>% 
+    mutate(across(c("sample","mean","CIlower","CIupper"), ~round(., 2))) %>% 
+    rename(Edge = id,
+           'Edge weight sample' = sample,
+           ) %>% 
+    mutate(
+      'Edge weight bootstrapped (95% CI)' = paste0(mean," (",CIlower,",",CIupper,")")
+    ) %>% 
+    select(!c("CIlower","CIupper","mean"))
+  return(bootnet_output)
+}
+
+a = small_boot_table(bootnet_output = OASIS_crude_boot_df_non_para)
+
+
+
+if (ncol(predict_function_output$errors) >=3) {
+  print("It seems that some of your vars are categorical merging column R2 with NCC")
+  predictability_table <- tibble(
+    'Node predictability' =  paste0(predict_function_output$errors$Variable, " = ",  coalesce(predict_function_output$errors$R2, predict_function_output$errors$nCC))
+    )
+} else if(ncol(predict_function_output$errors) ==2) {
+  print("It seems that you have only Gaussian variables, thus I am just using R2")
+  predictability_table <- tibble(
+    'Node predictability' = paste0(predict_function_output$errors$Variable, " = ", predict_function_output$errors$R2)
+  )
+}
+
+# The two alternatives
+#....................................................................
+bind_rows(a, predictability_table) %>% view()
+
+#......................................................................
+Edges_to_merge = select(a[1:nrow(predictability_table),], Edge)
+
+redictablity_to_merge <- cbind(predictability_table, Edges_to_merge)
+
+a %>% full_join(redictablity_to_merge) %>% view()
+#......................................................................
+
+# notes: 1) numer in predictabilty might slightly differ as compared with numer in ring in a figure - it is because in ring values can not be negative. Thus, prior plotting, they are fixed to zero. Hower, in table this is not cencessary. Thus, keeping original values. 
+# If short option of plotting is selected, results of the last column must by interpreted columnwise while remaining results rowwise. 
 ```
 
 ```{R}
@@ -564,11 +610,14 @@ Network_mgmReduced_OASIS_adjusted <- Network_mgmReduced_OASIS_adjusted_function(
 # Calculating R2a
 pred_obj_OASIS_adjusted  <- predict(Network_mgmReduced_OASIS_adjusted, drop_na(as_tibble(networkVarsReducedEGA_OASIS_adjusted$reduced_data)) 
                                  %>% as.matrix.data.frame(),
-                                 errorCat = c("CC"),
                                  errorCon = c("R2"))
 
 pred_obj_OASIS_adjusted_merged_errors <- coalesce(pred_obj_OASIS_adjusted$errors$R2,
-                                                  pred_obj_OASIS_adjusted$errors$CC) # correct clasification 
+                                                  pred_obj_OASIS_adjusted$errors$nCC) # normalized correct classification; estimation and reporting of the just correct classification is problematic: https://doi.org/10.3758/s13428-017-0910-x
+
+# This function makes 0 any value that is negative - negative values can not be plotted and accuracy can not be mathematically negative anyway (seems to me)
+pred_obj_OASIS_adjusted_merged_errors <- ifelse(
+  pred_obj_OASIS_adjusted_merged_errors < 0,0,pred_obj_OASIS_adjusted_merged_errors)
 #..........................................................................................
 # https://psych-networks.com/two-new-papers-determine-predictability-symptom-networks/ 
 
@@ -639,18 +688,6 @@ OASIS_adjusted_net_graph <- qgraph(
        )
 
 plot(OASIS_adjusted_net_graph)
-
-# # Set up the plotting area to have 1 row and 2 columns
-# par(mfrow=c(1,2))
-# 
-# # Plot the 'adjusted' network
-# plot(e_OASIS_adjusted)
-# 
-# # Plot the 'adjusted' network
-# plot(OASIS_adjusted_net_graph)
-# 
-# # Reset the plotting area to default (optional)
-# par(mfrow=c(1,1))
 
 #################################################################################################################.
 #################################################################################################################.
@@ -872,7 +909,7 @@ OASIS_crude_net_graph <- qgraph(
            title = "Crude Network",
            label.cex = 0.75,
            cut = 0,
-    legend = TRUE, # should a legend be plotted?
+    legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
     legend.cex = 0.5, # size of the legend
     vsize = 8,
@@ -890,19 +927,6 @@ OASIS_crude_net_graph <- qgraph(
        )
 
 plot(OASIS_crude_net_graph)
-
-# # Set up the plotting area to have 1 row and 2 columns
-# par(mfrow=c(1,2))
-# 
-# # Plot the 'adjusted' network
-# plot(e_OASIS_adjusted)
-# 
-# # Plot the 'crude' network
-# plot(OASIS_crude_net_graph)
-# 
-# # Reset the plotting area to default (optional)
-# par(mfrow=c(1,1))
-
 #################################################################################################################.
 #################################################################################################################.
 #################################################################################################################.
@@ -1012,10 +1036,35 @@ plot(OASIS_crude_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, PAQ
 
 ```
 
+```{r plottingTheTwoNetworksOASISandODSIS}
+# Open an SVG device
+svg("my_plot.svg", width = 7 * 1.9, height = 5)
+
+# Set up the plotting area to have 1 row and 2 columns
+par(mfrow=c(1,2))
+
+# Plot the 'crude' network
+plot(OASIS_crude_net_graph)
+# Draw a dashed line on the extreme right of the first plot
+abline(v = max(par("usr")[1], par("usr")[2]), lty = 2)
+
+# Plot the 'adjusted' network
+plot(OASIS_adjusted_net_graph)
+# Draw a dashed line on the extreme left of the second plot
+abline(v = min(par("usr")[1], par("usr")[2]), lty = 2)
+
+# Reset the plotting area to default (optional)
+par(mfrow=c(1,1))
+
+# Close the SVG device
+dev.off()
+
+```
+
+
 <!-- ODSIS -->
 
 ```{r nwtworkODSISAdjustedEffect, message=FALSE, warning=FALSE, include=FALSE}
-
 # Initial variable selection and mutation
 networkVars_ODSIS_adjusted <- data_hs %>%
   select(c(
@@ -1057,45 +1106,254 @@ networkVarsReducedEGA_ODSIS_adjusted <- networkVars_ODSIS_adjusted %>%
 networkVarsReducedEGA_ODSIS_adjusted$reduced_data
 
 # Network Estimation
-Network_mgmReduced_ODSIS_adjusted <- estimateNetwork(networkVarsReducedEGA_ODSIS_adjusted$reduced_data, 
+Network_mgmReduced_ODSIS_adjusted_function <- function(x, method, ...) {
+  method_function <- match.fun(method)
+  method_function(drop_na(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)) %>% as.matrix.data.frame(), 
                                default = "mgm",
                                nCores = 4,
-                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is writen here in full
+                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is written here in full
                                type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
                                         "g", "g", "g", "g","g",# TEQ
                                         "g", # KMSS
                                         "g", # Age
                                         "c", # Gender
                                         "c", # Education
-                                        "g", "g" # ODSIS - reduced (without item 1)
+                                        "g", "g" # ODSIS - reduced 
                                         ), 
-                               level = c("1", "1", "1", "1", "1", "1", "1", "1",
-                                         "1", "1", "1", "1", "1", "1", "1", "2", "7", "1","1"), 
+                               level = c("1", "1", "1", "1", "1", "1", "1", "1", # PAQ
+                                         "1", "1", "1", "1", "1", # TEQ
+                                         "1", # KMSS
+                                         "1", # Age
+                                         "2", # Gender 
+                                         "7", # Education
+                                         "1","1" # ODSIS
+                                         ), 
                                checkPD = TRUE, # check whether matrix is positive definite
                                verbose = TRUE,
+                               binarySign = FALSE,
+                               missing = "listwise",
+                               order = 2,                                  
                                alphaSel = "EBIC",
                                alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
-                               alphaGam = 1,
                                tuning = 0.5,
-                               missing = "listwise",
-                               order = 2,
-                               method = "glmnet",
+                               stepwise= TRUE, # extensive model search (if GGM is selected)
+                               corMethod = "cor_auto",
                                criterion = "EBIC",
                                rule = "AND",
+                              # # These three parameters must be unchecked in MGM but checked in the estimateNetwork function
+                              # lambdaSel = "EBIC",
+                              # lambdaGam = 0.5,
+                              # k = 2,
+                               alphaGam = 1,
+                               scale = TRUE,
+                               saveModels = TRUE,
+                               ...,
                                )
+}
 
-e_ODSIS_adjusted <- qgraph(Network_mgmReduced_ODSIS_adjusted$graph, layout = "spring",
+# Estimating network using MGM package
+Network_mgmReduced_ODSIS_adjusted <- Network_mgmReduced_ODSIS_adjusted_function(method = "mgm", lambdaSel = "EBIC", lambdaGam = 0.5, k = 2)
+
+# Calculating R2a
+pred_obj_ODSIS_adjusted  <- predict(Network_mgmReduced_ODSIS_adjusted, drop_na(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)) 
+                                 %>% as.matrix.data.frame(),
+                                 errorCon = c("R2"))
+
+pred_obj_ODSIS_adjusted_merged_errors <- coalesce(pred_obj_ODSIS_adjusted$errors$R2,
+                                                  pred_obj_ODSIS_adjusted$errors$nCC) # normalized correct classification; estimation and reporting of the just correct classification is problematic: https://doi.org/10.3758/s13428-017-0910-x
+
+# This function makes 0 any value that is negative - negative values can not be plotted and accuracy can not be mathematically negative anyway (seems to me)
+pred_obj_ODSIS_adjusted_merged_errors <- ifelse(
+  pred_obj_ODSIS_adjusted_merged_errors < 0,0,pred_obj_ODSIS_adjusted_merged_errors)
+#..........................................................................................
+# https://psych-networks.com/two-new-papers-determine-predictability-symptom-networks/ 
+
+nvars_ODSIS_adjusted <- ncol(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)
+
+groups_ODSIS_adjusted <- structure(list(Alexithymia = c(1,2,3,4,5,6,7,8), 
+                         Empathy = c(9,10,11,12,13), 
+                         "Relationship satisfaction" = c(14),
+                         #Age = c(15),
+                         #Gender = c(16),
+                         #Education = c(17),
+                         Depresssion = c(18,19,20)
+                         ), 
+                    Names = c("Alexithymia", 
+                              "Empathy",
+                              "Relationship satisfaction",
+                              #"Age",
+                              #"Gender",
+                              #"Education",
+                              "Depression"
+                              )
+                    )
+
+# Selecting variables used in the network 
+selected_vars_ODSIS_adjusted <- data_hs %>% 
+    select(names(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)))
+
+# Extracting variable labels and names from variables included in the network
+labels_ODSIS_adjusted <- sapply(selected_vars_ODSIS_adjusted, function(x) label(x))
+
+# Selecting only variable labels from vars included in the network
+labels_clean_ODSIS_adjusted <- capture.output(cat(labels_ODSIS_adjusted, sep = "\n"))
+
+# Pasting variable names behind their label
+labels_items_ODSIS_adjusted <-  labels_ODSIS_adjusted %>% 
+  as_tibble(rownames = "Items") %>% 
+  mutate(value = paste0(value, "(",Items,")")) %>%
+  select(value)
+
+# Grapth estimations
+ODSIS_adjusted_net_graph <- qgraph(
+           Network_mgmReduced_ODSIS_adjusted$pairwise$wadj,
+           layout = "spring",
            labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)), 
-           DoNotPlot = TRUE,             
-           pieBorder = 1,
-           title = "Adjusted network",
-           label.cex = 0.75,
+           DoNotPlot = TRUE,
+           groups = groups_ODSIS_adjusted,
+           pie = pred_obj_ODSIS_adjusted_merged_errors, # provide R2 as input
+           pieColor = rep('#377EB8',nvars_ODSIS_adjusted),
+           edge.color = Network_mgmReduced_ODSIS_adjusted$pairwise$edgecolor,
+           title = "adjusted Network",
+           label.cex = 0.6,
            cut = 0,
-           edge.labels = TRUE,
-           label.scale = TRUE
+    legend = TRUE, # should a legend be plotted?
+    label.scale = TRUE,
+    legend.cex = 0.5, # size of the legend
+    vsize = 8,
+    palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
+    
+    # Make edges rounded
+    curveAll = TRUE
+    
+    # Edge weights print argument
+    #edge.labels = TRUE
+    
+    # Node labels arguments..........................................................
+    # legend.mode = 'style2', # default is 'style1', different way to show legend
+    #nodeNames = labels_clean_ODSIS_adjusted
        )
 
-plot(e_ODSIS_adjusted)
+plot(ODSIS_adjusted_net_graph)
+
+# # Set up the plotting area to have 1 row and 2 columns
+# par(mfrow=c(1,2))
+# 
+# # Plot the 'adjusted' network
+# plot(e_ODSIS_adjusted)
+# 
+# # Plot the 'adjusted' network
+# plot(ODSIS_adjusted_net_graph)
+# 
+# # Reset the plotting area to default (optional)
+# par(mfrow=c(1,1))
+
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#                                          Bootstrapping
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+
+# "without knowing
+# the accuracy of the network structure and the stability
+# of the centrality estimates, we cannot conclude whether
+# the differences of centrality estimates are interpretable or
+# not." (Epskamp at all., 2018)
+
+# Estimating network using bootnet package
+estimatenetwork_ODSIS_adjusted_boot <- Network_mgmReduced_ODSIS_adjusted_function(method = "estimateNetwork")
+
+# Bootstrapping routine
+if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")) {
+  print("Bootstrapped results in ODSIS_adjusted_boot_df_non_para.Rds does not exist. Performing bootsrapping....")
+  ODSIS_adjusted_boot_df_non_para <- bootnet::bootnet(estimatenetwork_ODSIS_adjusted_boot, 
+                                                   stepwise = TRUE,
+                                                   nBoots=2500,
+                                                   nCores =5,
+                                                   statistics="all",
+                                                   communities=groups_ODSIS_adjusted, 
+                                                   type = 'nonparametric')
+  saveRDS(ODSIS_adjusted_boot_df_non_para,
+          "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")
+} else {
+  print("ODSIS_adjusted_boot_df_non_para.Rds exists, reading....")
+  ODSIS_adjusted_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")
+}
+
+
+#################################################################################################################.
+# Edge weights bootstrap results
+#################################################################################################################.
+# Plot bootstrapped CI around the estimated edge-weights
+plot(
+  ODSIS_adjusted_boot_df_non_para,
+  #labels = FALSE, 
+  order = "sample"
+  ) # Plot suggest that the majority of the non-zero edge weights seems to be relatively stable after bootstrapping 
+
+# Print just summary stats
+print(ODSIS_adjusted_boot_df_non_para)
+
+# Printing mode detailed numeric results
+summary(ODSIS_adjusted_boot_df_non_para)
+
+#################################################################################################################.
+# Stability of centrality indices using case-dropping bootstrap
+#################################################################################################################.
+# Bootstrapping routine
+if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")) {
+  print("Bootstrapped results in ODSIS_adjusted_boot_df_case.Rds does not exist. Performing bootsrapping....")
+  ODSIS_adjusted_boot_df_case <-  bootnet::bootnet(estimatenetwork_ODSIS_adjusted_boot,
+                                             stepwise = TRUE,
+                                             type = "case", 
+                                             nBoots=2500,
+                                             nCores =5,
+                                             statistics="all",
+                                             communities=groups_ODSIS_adjusted)
+  saveRDS(ODSIS_adjusted_boot_df_case,
+          "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")
+} else {
+  print("ODSIS_adjusted_boot_df_case.Rds exists, reading....")
+  ODSIS_adjusted_boot_df_case <-  readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")
+}
+
+
+# Examining whether correlation between centrality estimated in original sample and correlation in propped samples is ideally 0.7 or at least 0.5.
+# "The idea is: if we can drop a lot of cases from our original sample and still preserve a high correlation between centrality indices, we have a pretty solid notion that these nodes are not being influenced by sample characteristics (i.e., they’re probably stable in our population)." (https://reisrgabriel.com/blog/2021-09-27-bootnet/)
+
+######################################################################x
+# Centrality stability
+######################################################################x
+# Centrality stability plot
+plot(ODSIS_adjusted_boot_df_case,"all") # Plot suggest that strength is very stable while other centrality indices are problematic
+
+corStability(ODSIS_adjusted_boot_df_case) # Expected influence and strength are above 0.75 but all "bridges" centrality measures are unstable. Thus, Expected influence and strength seems to be stable.
+#####################################################################.
+
+# Centrality plot of ExpectedInfluence
+centralityPlot(
+  include = "ExpectedInfluence",
+  estimatenetwork_ODSIS_adjusted_boot,
+  labels=labels_items_ODSIS_adjusted$value) # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
+
+#################################################################################################################.
+# Differences in edge weights and strength
+#################################################################################################################.
+
+#........................................................
+# Testing differences between nodes in centrality
+#........................................................
+plot(ODSIS_adjusted_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, PAQ 12 is statistically different to majority of remaining nodes in terms of expected influence centrality
+
+#........................................................
+# Testing differences between edges - not the primary aim of this study, thus this code was commented
+#........................................................
+# plot(ODSIS_adjusted_boot_df_non_para, "edge", plot = "difference",
+# onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
 
 ```
 
