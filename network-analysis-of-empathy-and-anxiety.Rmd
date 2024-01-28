@@ -142,52 +142,57 @@ if(!dir.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/")){
   dir.create("~/Supplementary_materials/Bootstrapped_results/dataframes", recursive = TRUE)
 }
 
-small_boot_table <- function(bootnet_output){
-  bootnet_output = summary(OASIS_crude_boot_df_non_para) %>% 
+small_boot_table <- function(bootnet_output, predict_function_output = NULL){
+  bootnet_output = summary(bootnet_output) %>%
   filter(type == "edge" & !sample ==0) %>%
-    ungroup() %>%  
-    select(id, sample, mean, CIlower, CIupper) %>% 
-    mutate(across(c("sample","mean","CIlower","CIupper"), ~round(., 2))) %>% 
+    ungroup() %>%
+    select(id, sample, mean, CIlower, CIupper) %>%
+    mutate(across(c("sample","mean","CIlower","CIupper"), ~round(., 2))) %>%
     rename(Edge = id,
            'Edge weight sample' = sample,
-           ) %>% 
+           ) %>%
     mutate(
       'Edge weight bootstrapped (95% CI)' = paste0(mean," (",CIlower,",",CIupper,")")
-    ) %>% 
+    ) %>%
     select(!c("CIlower","CIupper","mean"))
-  return(bootnet_output)
+  if (is.null(predict_function_output)) {
+    print("You did not set up predictablity argument. Thus, returning just edge weight statistic")
+   return(bootnet_output) 
+  } else if (!is.null(predict_function_output)) {
+    print("You set uped predictability argument, I will return it to you.")
+    if (ncol(predict_function_output$errors) >=3) {
+      print("It seems that some of your vars are categorical merging column R2 with NCC")
+      predictability_table <- tibble(
+        'Node predictability' =  paste0(predict_function_output$errors$Variable, " = ",  coalesce(predict_function_output$errors$R2,
+                                                                                                  predict_function_output$errors$nCC)))
+      } else if(ncol(predict_function_output$errors) ==2) {
+        print("It seems that you have only Gaussian variables, thus I am just using R2")
+        predictability_table <- tibble(
+          'Node predictability' = paste0(predict_function_output$errors$Variable, " = ", predict_function_output$errors$R2)
+        )
+      }
+    Edges_to_merge = select(bootnet_output[1:nrow(predictability_table),], Edge)
+    redictablity_to_merge <- cbind(predictability_table, Edges_to_merge)
+    bootnet_output = bootnet_output %>% full_join(redictablity_to_merge) 
+    return(bootnet_output)
+  }
 }
 
-a = small_boot_table(bootnet_output = OASIS_crude_boot_df_non_para)
 
+# notes: 1) numer in predictabilty might slightly differ as compared with numer in ring in a figure - it is because in ring values can not be negative. Thus, prior plotting, they are fixed to zero. Hower, in table this is not cencessary. Thus, keeping original values. 
 
-
-if (ncol(predict_function_output$errors) >=3) {
-  print("It seems that some of your vars are categorical merging column R2 with NCC")
-  predictability_table <- tibble(
-    'Node predictability' =  paste0(predict_function_output$errors$Variable, " = ",  coalesce(predict_function_output$errors$R2, predict_function_output$errors$nCC))
-    )
-} else if(ncol(predict_function_output$errors) ==2) {
-  print("It seems that you have only Gaussian variables, thus I am just using R2")
-  predictability_table <- tibble(
-    'Node predictability' = paste0(predict_function_output$errors$Variable, " = ", predict_function_output$errors$R2)
-  )
-}
 
 # The two alternatives
 #....................................................................
-bind_rows(a, predictability_table) %>% view()
-
+# bind_rows(a, predictability_table) %>% view()
+# 
+# #......................................................................
+# Edges_to_merge = select(a[1:nrow(predictability_table),], Edge)
+# 
+# redictablity_to_merge <- cbind(predictability_table, Edges_to_merge)
+# 
+# a %>% full_join(redictablity_to_merge) %>% view()
 #......................................................................
-Edges_to_merge = select(a[1:nrow(predictability_table),], Edge)
-
-redictablity_to_merge <- cbind(predictability_table, Edges_to_merge)
-
-a %>% full_join(redictablity_to_merge) %>% view()
-#......................................................................
-
-# notes: 1) numer in predictabilty might slightly differ as compared with numer in ring in a figure - it is because in ring values can not be negative. Thus, prior plotting, they are fixed to zero. Hower, in table this is not cencessary. Thus, keeping original values. 
-# If short option of plotting is selected, results of the last column must by interpreted columnwise while remaining results rowwise. 
 ```
 
 ```{R}
@@ -713,9 +718,13 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
   print("Bootstrapped results in OASIS_adjusted_boot_df_non_para.Rds does not exist. Performing bootsrapping....")
   OASIS_adjusted_boot_df_non_para <- bootnet::bootnet(estimatenetwork_OASIS_adjusted_boot, 
                                                    stepwise = TRUE,
-                                                   nBoots=2500,
+                                                   nBoots=50,
                                                    nCores =5,
-                                                   statistics="all",
+                                                   statistics= c("edge","strength",
+                                                                 "outStrength",
+                                                                 "inStrength",
+                                                                 "expectedInfluence"
+                                                                 ),# when bridgeStrength and bridgeExpectedInfluence were included, the following error was displayed: "Computing statistics...Error in (function (network, communities = NULL, useCommunities = "all",  :  Invalid communities object."
                                                    communities=groups_OASIS_adjusted, 
                                                    type = 'nonparametric')
   saveRDS(OASIS_adjusted_boot_df_non_para,
@@ -724,6 +733,9 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
   print("OASIS_adjusted_boot_df_non_para.Rds exists, reading....")
   OASIS_adjusted_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_adjusted_boot_df_non_para.Rds")
 }
+
+small_boot_table(bootnet_output = OASIS_adjusted_boot_df_non_para, 
+                 predict_function_output = pred_obj_OASIS_adjusted) %>% view()
 
 
 #################################################################################################################.
@@ -793,6 +805,7 @@ plot(OASIS_adjusted_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, 
 #........................................................
 # Testing differences between edges - not the primary aim of this study, thus this code was commented
 #........................................................
+plot(boot1a, plot = "interval", split0 = TRUE, order="sample", labels=TRUE)
 # plot(OASIS_adjusted_boot_df_non_para, "edge", plot = "difference",
 # onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
 
