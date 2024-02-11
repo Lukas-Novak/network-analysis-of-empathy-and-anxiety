@@ -125,6 +125,12 @@ library("papaja")
 r_refs("r-references.bib")
 
 
+if (!dir.exists("Figures")) {
+  dir.create("Figues/OASIS",recursive = TRUE)
+  dir.create("Figues/ODSIS", recursive = TRUE)
+}
+
+
 apa_theme <- function (ft) {
   ft %>%
     flextable::font(fontname = "Times New Roman", part = "all") %>%
@@ -162,6 +168,7 @@ small_boot_table <- function(bootnet_output, predict_function_output = NULL){
     print("You set uped predictability argument, I will return it to you.")
     if (ncol(predict_function_output$errors) >=3) {
       print("It seems that some of your vars are categorical merging column R2 with NCC")
+      message("NCC = Normalised Correct Classification for more details see: https://arxiv.org/pdf/1510.06871.pdf")
       predictability_table <- tibble(
         'Node predictability' =  paste0(predict_function_output$errors$Variable, " = ",  coalesce(predict_function_output$errors$R2,
                                                                                                   predict_function_output$errors$nCC)))
@@ -180,19 +187,6 @@ small_boot_table <- function(bootnet_output, predict_function_output = NULL){
 
 
 # notes: 1) numer in predictabilty might slightly differ as compared with numer in ring in a figure - it is because in ring values can not be negative. Thus, prior plotting, they are fixed to zero. Hower, in table this is not cencessary. Thus, keeping original values. 
-
-
-# The two alternatives
-#....................................................................
-# bind_rows(a, predictability_table) %>% view()
-# 
-# #......................................................................
-# Edges_to_merge = select(a[1:nrow(predictability_table),], Edge)
-# 
-# redictablity_to_merge <- cbind(predictability_table, Edges_to_merge)
-# 
-# a %>% full_join(redictablity_to_merge) %>% view()
-#......................................................................
 ```
 
 ```{R}
@@ -437,12 +431,17 @@ TILS_rel_s1
 BFI_E_rel_s1=ufs::scaleStructure(select(starts_with(c("PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
 OASIS_rel_s1=ufs::scaleStructure(select(matches(("OASIS_\\d")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
 
+ODSIS_rel_s1=ufs::scaleStructure(select(matches(("ODSIS_\\d")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
+
+
 detach("package:ufs", unload=TRUE)
 
 Internal consistency of the OASIS was satisfactory: Cronbach's $\alpha$ = `r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$est,digits=2)` 95% CI[`r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$ci.lower,digits=2)` - `r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$ci.upper,digits=2)`] and McDonald's $\omega_t$ = `r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$est, digits=2 )` 95% CI[`r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$ci.lower,digits=2)` - `r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$ci.upper,digits=2)`].
 ```
 
 ### The Overall Anxiety Severity and Impairment Scale (OASIS)
+
+### The Overall Depression Severity and Impairment Scale (OASIS)
 
 
 ## Statistical analysis
@@ -476,7 +475,6 @@ soc_dem_tab <- psychtoolbox::mult.g.comp(
 apa_table(soc_dem_tab, caption = "Socio-demographic characteristics of participants",
           note = "TEQ = Toronto Empathy Questionnaire, OASIS = Overall Anxiety Severity and Impairment Scale, M = mean, SD = Standard Deviation, n = number of participants") 
 ```
-
 
 ```{r correlation table, include=FALSE}
 # Then, we performed a correlation analysis between ROIs, empathy and age using the Pearson correlation coefficient
@@ -544,6 +542,248 @@ flextable::save_as_docx(ITT_tab_cor_tab,
 ## Network analysis 
 
 <!-- OASIS -->
+```{r nwtworkOASISCrudeEffect, message=FALSE, warning=FALSE, include=FALSE}
+# Initial variable selection and mutation
+networkVars_OASIS_crude <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "OASIS_1", "OASIS_2", "OASIS_3", "OASIS_4", "OASIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+# Selection of relevant vars 
+networkVarsReducedEGA_OASIS_crude <- networkVars_OASIS_crude %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+# Network Estimation
+Network_mgmReduced_OASIS_crude_function <- function(x, method, ...) {
+  method_function <- match.fun(method)
+  method_function(drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)) %>% as.matrix.data.frame(), 
+                               default = "mgm",
+                               nCores = 4,
+                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is written here in full
+                               type = c("g", "g", "g", "g","g", "g", "g",  # PAQ
+                                        "g", "g", "g", "g","g",# TEQ
+                                        "g", # KMSS
+                                        # "g", # Age
+                                        # "c", # Gender
+                                        # "c", # Education
+                                        "g", "g", "g" # OASIS - reduced (without item 1)
+                                        ), 
+                               level = c("1", "1", "1", "1", "1", "1", "1", # PAQ 
+                                         "1", "1", "1", "1", "1",  # TEQ
+                                         "1", # KMSS
+                                         "1","1", "1" # OASIS 
+                                         ), 
+                               checkPD = TRUE, # check whether matrix is positive definite
+                               verbose = TRUE,
+                               binarySign = FALSE,
+                               missing = "listwise",
+                               order = 2,                                  
+                               alphaSel = "EBIC",
+                               alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
+                               tuning = 0.5,
+                               stepwise= TRUE, # extensive model search (if GGM is selected)
+                               corMethod = "cor_auto",
+                               criterion = "EBIC",
+                               rule = "AND",
+                              # # These three parameters must be unchecked in MGM but checked in the estimateNetwork function
+                              # lambdaSel = "EBIC",
+                              # lambdaGam = 0.5,
+                              # k = 2,
+                               alphaGam = 1,
+                               scale = TRUE,
+                               saveModels = TRUE,
+                               ...,
+                               )
+}
+
+# Estimating network using MGM package
+Network_mgmReduced_OASIS_crude <- Network_mgmReduced_OASIS_crude_function(method = "mgm", lambdaSel = "EBIC", lambdaGam = 0.5, k = 2)
+
+# Calculating R2a
+pred_obj_OASIS_crude  <- predict(Network_mgmReduced_OASIS_crude, drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)) 
+                                 %>% as.matrix.data.frame(),
+                                 errorCon = c("R2"))
+# https://psych-networks.com/two-new-papers-determine-predictability-symptom-networks/ 
+
+nvars_OASIS_crude <- ncol(networkVarsReducedEGA_OASIS_crude$reduced_data)
+
+groups_OASIS_crude <- structure(list(Alexithymia = c(1,2,3,4,5,6,7), 
+                         Empathy = c(8,9,10,11,12), 
+                         "Relationship satisfaction" = c(13),
+                         Depresssion = c(14,15,16)
+                         ), 
+                    Names = c("Alexithymia", 
+                              "Empathy",
+                              "Relationship satisfaction",
+                              "Depression"
+                              )
+                    )
+
+# Selecting variables used in the network 
+selected_vars_OASIS_crude <- data_hs %>% 
+    select(names(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)))
+
+# Extracting variable labels and names from variables included in the network
+labels_OASIS_crude <- sapply(selected_vars_OASIS_crude, function(x) label(x))
+
+# Selecting only variable labels from vars included in the network
+labels_clean_OASIS_crude <- capture.output(cat(labels_OASIS_crude, sep = "\n"))
+
+# Pasting variable names behind their label
+labels_items_OASIS_crude <-  labels_OASIS_crude %>% 
+  as_tibble(rownames = "Items") %>% 
+  mutate(value = paste0(value, "(",Items,")")) %>%
+  select(value)
+
+# Grapth estimations
+OASIS_crude_net_graph <- qgraph(
+           Network_mgmReduced_OASIS_crude$pairwise$wadj,
+           layout = "spring",
+           labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)), 
+           DoNotPlot = TRUE,
+           groups = groups_OASIS_crude,
+           #pieBorder = 1,
+           pie = pred_obj_OASIS_crude$error[,2], # provide R2 as input
+           pieColor = rep('#377EB8',nvars_OASIS_crude),
+           edge.color = Network_mgmReduced_OASIS_crude$pairwise$edgecolor,
+           title = "Crude Network",
+           label.cex = 0.75,
+           cut = 0,
+    legend = FALSE, # should a legend be plotted?
+    label.scale = TRUE,
+    legend.cex = 0.5, # size of the legend
+    vsize = 8,
+    palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
+    
+    # Make edges rounded
+    curveAll = TRUE
+    
+    # Edge weights print argument
+    #edge.labels = TRUE
+    
+    # Node labels arguments..........................................................
+    # legend.mode = 'style2', # default is 'style1', different way to show legend
+    #nodeNames = labels_clean_OASIS_crude
+       )
+
+plot(OASIS_crude_net_graph)
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#                                          Bootstrapping
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+
+# "without knowing
+# the accuracy of the network structure and the stability
+# of the centrality estimates, we cannot conclude whether
+# the differences of centrality estimates are interpretable or
+# not." (Epskamp at all., 2018)
+
+# Estimating network using bootnet package
+estimatenetwork_OASIS_crude_boot <- Network_mgmReduced_OASIS_crude_function(method = "estimateNetwork")
+
+# Bootstrapping routine
+if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_non_para.Rds")) {
+  print("Bootstrapped results in OASIS_crude_boot_df_non_para.Rds does not exist. Performing bootsrapping....")
+  OASIS_crude_boot_df_non_para <- bootnet::bootnet(estimatenetwork_OASIS_crude_boot, 
+                                                   stepwise = TRUE,
+                                                   nBoots=2500,
+                                                   nCores =7,
+                                                   statistics="all",
+                                                   communities=groups_OASIS_crude, 
+                                                   type = 'nonparametric')
+  saveRDS(OASIS_crude_boot_df_non_para,
+          "~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_non_para.Rds")
+} else {
+  print("OASIS_crude_boot_df_non_para.Rds exists, reading....")
+  OASIS_crude_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_non_para.Rds")
+}
+
+# Creating a table with edge statistic and predictability
+OASIS_crude_edge_weight_predictability_tab <- small_boot_table(bootnet_output = OASIS_crude_boot_df_non_para, 
+                                                    predict_function_output = pred_obj_OASIS_crude) 
+
+#################################################################################################################.
+# Edge weights bootstrap results
+#################################################################################################################.
+# Plot bootstrapped CI around the estimated edge-weights
+plot(
+  OASIS_crude_boot_df_non_para,
+  #labels = FALSE, 
+  order = "sample"
+  ) # Plot suggest that the majority of the non-zero edge weights seems to be relatively stable after bootstrapping 
+
+# Print just summary stats
+print(OASIS_crude_boot_df_non_para)
+
+# Printing mode detailed numeric results
+summary(OASIS_crude_boot_df_non_para)
+
+#################################################################################################################.
+# Stability of centrality indices using case-dropping bootstrap
+#################################################################################################################.
+# Bootstrapping routine
+if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_case.Rds")) {
+  print("Bootstrapped results in OASIS_crude_boot_df_case.Rds does not exist. Performing bootsrapping....")
+  OASIS_crude_boot_df_case <-  bootnet::bootnet(estimatenetwork_OASIS_crude_boot,
+                                             stepwise = TRUE,
+                                             type = "case", 
+                                             nBoots=2500,
+                                             nCores =7,
+                                             statistics="all"
+                                             #communities=groups_OASIS_crude
+                                             )
+  saveRDS(OASIS_crude_boot_df_case,
+          "~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_case.Rds")
+} else {
+  print("OASIS_crude_boot_df_case.Rds exists, reading....")
+  OASIS_crude_boot_df_case <-  readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_case.Rds")
+}
+
+
+# Examining whether correlation between centrality estimated in original sample and correlation in propped samples is ideally 0.7 or at least 0.5.
+# "The idea is: if we can drop a lot of cases from our original sample and still preserve a high correlation between centrality indices, we have a pretty solid notion that these nodes are not being influenced by sample characteristics (i.e., they’re probably stable in our population)." (https://reisrgabriel.com/blog/2021-09-27-bootnet/)
+
+######################################################################x
+# Centrality stability
+######################################################################x
+# Centrality stability plot
+plot(OASIS_crude_boot_df_case,"all") # Plot suggest that strength is very stable while other centrality indices are problematic
+
+corStability(OASIS_crude_boot_df_case) # Expected influence and strength are above 0.75 but all "bridges" centrality measures are unstable. Thus, Expected influence and strength seems to be stable.
+#####################################################################.
+
+# Centrality plot of ExpectedInfluence
+centralityPlot(
+  include = "ExpectedInfluence",
+  estimatenetwork_OASIS_crude_boot,
+  labels=labels_items_OASIS_crude$value) # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
+
+#################################################################################################################.
+# Differences in edge weights and strength
+#################################################################################################################.
+
+#........................................................
+# Testing differences between nodes in centrality
+#........................................................
+plot(OASIS_crude_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, PAQ 12 is statistically different to majority of remaining nodes in terms of expected influence centrality
+
+#........................................................
+# Testing differences between edges - not the primary aim of this study, thus this code was commented
+#........................................................
+# plot(OASIS_adjusted_boot_df_non_para, plot = "interval", split0 = TRUE, order="sample", labels=TRUE)
+# plot(OASIS_crude_boot_df_non_para, "edge", plot = "difference",
+# onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
+
+```
 
 ```{r nwtworkOASISadjustedEffect, message=FALSE, warning=FALSE, include=FALSE}
 # Initial variable selection and mutation
@@ -718,8 +958,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
   print("Bootstrapped results in OASIS_adjusted_boot_df_non_para.Rds does not exist. Performing bootsrapping....")
   OASIS_adjusted_boot_df_non_para <- bootnet::bootnet(estimatenetwork_OASIS_adjusted_boot, 
                                                    stepwise = TRUE,
-                                                   nBoots=50,
-                                                   nCores =5,
+                                                   nBoots=2500,
+                                                   nCores =7,
                                                    statistics= c("edge","strength",
                                                                  "outStrength",
                                                                  "inStrength",
@@ -734,8 +974,9 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
   OASIS_adjusted_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_adjusted_boot_df_non_para.Rds")
 }
 
-small_boot_table(bootnet_output = OASIS_adjusted_boot_df_non_para, 
-                 predict_function_output = pred_obj_OASIS_adjusted) %>% view()
+# Creating a table with edge statistic and predictabilitys
+OASIS_adjusted_edge_weight_predictability_tab <- small_boot_table(bootnet_output = OASIS_adjusted_boot_df_non_para, 
+                                                    predict_function_output = pred_obj_OASIS_adjusted) 
 
 
 #################################################################################################################.
@@ -763,10 +1004,11 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
   OASIS_adjusted_boot_df_case <-  bootnet::bootnet(estimatenetwork_OASIS_adjusted_boot,
                                              stepwise = TRUE,
                                              type = "case", 
-                                             nBoots=2500,
-                                             nCores =5,
-                                             statistics="all",
-                                             communities=groups_OASIS_adjusted)
+                                             nBoots=10,
+                                             nCores =7,
+                                             statistics="all"
+                                             #communities=groups_OASIS_adjusted
+                                             )
   saveRDS(OASIS_adjusted_boot_df_case,
           "~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_adjusted_boot_df_case.Rds")
 } else {
@@ -805,253 +1047,18 @@ plot(OASIS_adjusted_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, 
 #........................................................
 # Testing differences between edges - not the primary aim of this study, thus this code was commented
 #........................................................
-plot(boot1a, plot = "interval", split0 = TRUE, order="sample", labels=TRUE)
-# plot(OASIS_adjusted_boot_df_non_para, "edge", plot = "difference",
-# onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
+# svg("~/Supplementary_materials/Supplementary_figures/OASIS_crude_boot_stability_differences.svg", height=40, width=15)
+# plot(OASIS_crude_boot_df_non_para, order = "sample")
+# plot(OASIS_crude_boot_df_non_para, order = "sample", split0=TRUE, plot="interval", labels = TRUE)
+# plot(OASIS_adjusted_boot_df_non_para, "edge", plot = "difference", onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
+# dev.off() 
 
 ```
 
-```{r nwtworkOASISCrudeEffect, message=FALSE, warning=FALSE, include=FALSE}
-# Initial variable selection and mutation
-networkVars_OASIS_crude <- data_hs %>%
-  select(c(
-    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
-    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
-    "KMSS_1","KMSS_2","KMSS_3",
-    "OASIS_1", "OASIS_2", "OASIS_3", "OASIS_4", "OASIS_5"
-           )) %>% 
-  mutate_all(~as.integer(.)) 
-
-# Selection of relevant vars 
-networkVarsReducedEGA_OASIS_crude <- networkVars_OASIS_crude %>% 
-  EGAnet::UVA(., verbose = TRUE)
-
-# Network Estimation
-Network_mgmReduced_OASIS_crude_function <- function(x, method, ...) {
-  method_function <- match.fun(method)
-  method_function(drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)) %>% as.matrix.data.frame(), 
-                               default = "mgm",
-                               nCores = 4,
-                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is written here in full
-                               type = c("g", "g", "g", "g","g", "g", "g",  # PAQ
-                                        "g", "g", "g", "g","g",# TEQ
-                                        "g", # KMSS
-                                        # "g", # Age
-                                        # "c", # Gender
-                                        # "c", # Education
-                                        "g", "g", "g" # OASIS - reduced (without item 1)
-                                        ), 
-                               level = c("1", "1", "1", "1", "1", "1", "1", # PAQ 
-                                         "1", "1", "1", "1", "1",  # TEQ
-                                         "1", # KMSS
-                                         "1","1", "1" # OASIS 
-                                         ), 
-                               checkPD = TRUE, # check whether matrix is positive definite
-                               verbose = TRUE,
-                               binarySign = FALSE,
-                               missing = "listwise",
-                               order = 2,                                  
-                               alphaSel = "EBIC",
-                               alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
-                               tuning = 0.5,
-                               stepwise= TRUE, # extensive model search (if GGM is selected)
-                               corMethod = "cor_auto",
-                               criterion = "EBIC",
-                               rule = "AND",
-                              # # These three parameters must be unchecked in MGM but checked in the estimateNetwork function
-                              # lambdaSel = "EBIC",
-                              # lambdaGam = 0.5,
-                              # k = 2,
-                               alphaGam = 1,
-                               scale = TRUE,
-                               saveModels = TRUE,
-                               ...,
-                               )
-}
-
-# Estimating network using MGM package
-Network_mgmReduced_OASIS_crude <- Network_mgmReduced_OASIS_crude_function(method = "mgm", lambdaSel = "EBIC", lambdaGam = 0.5, k = 2)
-
-# Calculating R2a
-pred_obj_OASIS_crude  <- predict(Network_mgmReduced_OASIS_crude, drop_na(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)) 
-                                 %>% as.matrix.data.frame(),
-                                 errorCon = c("R2"))
-# https://psych-networks.com/two-new-papers-determine-predictability-symptom-networks/ 
-
-nvars_OASIS_crude <- ncol(networkVarsReducedEGA_OASIS_crude$reduced_data)
-
-groups_OASIS_crude <- structure(list(Alexithymia = c(1,2,3,4,5,6,7), 
-                         Empathy = c(8,9,10,11,12), 
-                         "Relationship satisfaction" = c(13),
-                         Depresssion = c(14,15,16)
-                         ), 
-                    Names = c("Alexithymia", 
-                              "Empathy",
-                              "Relationship satisfaction",
-                              "Depression"
-                              )
-                    )
-
-# Selecting variables used in the network 
-selected_vars_OASIS_crude <- data_hs %>% 
-    select(names(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)))
-
-# Extracting variable labels and names from variables included in the network
-labels_OASIS_crude <- sapply(selected_vars_OASIS_crude, function(x) label(x))
-
-# Selecting only variable labels from vars included in the network
-labels_clean_OASIS_crude <- capture.output(cat(labels_OASIS_crude, sep = "\n"))
-
-# Pasting variable names behind their label
-labels_items_OASIS_crude <-  labels_OASIS_crude %>% 
-  as_tibble(rownames = "Items") %>% 
-  mutate(value = paste0(value, "(",Items,")")) %>%
-  select(value)
-
-# Grapth estimations
-OASIS_crude_net_graph <- qgraph(
-           Network_mgmReduced_OASIS_crude$pairwise$wadj,
-           layout = "spring",
-           labels = colnames(as_tibble(networkVarsReducedEGA_OASIS_crude$reduced_data)), 
-           DoNotPlot = TRUE,
-           groups = groups_OASIS_crude,
-           #pieBorder = 1,
-           pie = pred_obj_OASIS_crude$error[,2], # provide R2 as input
-           pieColor = rep('#377EB8',nvars_OASIS_crude),
-           edge.color = Network_mgmReduced_OASIS_crude$pairwise$edgecolor,
-           title = "Crude Network",
-           label.cex = 0.75,
-           cut = 0,
-    legend = FALSE, # should a legend be plotted?
-    label.scale = TRUE,
-    legend.cex = 0.5, # size of the legend
-    vsize = 8,
-    palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
-    
-    # Make edges rounded
-    curveAll = TRUE
-    
-    # Edge weights print argument
-    #edge.labels = TRUE
-    
-    # Node labels arguments..........................................................
-    # legend.mode = 'style2', # default is 'style1', different way to show legend
-    #nodeNames = labels_clean_OASIS_crude
-       )
-
-plot(OASIS_crude_net_graph)
-#################################################################################################################.
-#################################################################################################################.
-#################################################################################################################.
-#################################################################################################################.
-#                                          Bootstrapping
-#################################################################################################################.
-#################################################################################################################.
-#################################################################################################################.
-#################################################################################################################.
-
-# "without knowing
-# the accuracy of the network structure and the stability
-# of the centrality estimates, we cannot conclude whether
-# the differences of centrality estimates are interpretable or
-# not." (Epskamp at all., 2018)
-
-# Estimating network using bootnet package
-estimatenetwork_OASIS_crude_boot <- Network_mgmReduced_OASIS_crude_function(method = "estimateNetwork")
-
-# Bootstrapping routine
-if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_non_para.Rds")) {
-  print("Bootstrapped results in OASIS_crude_boot_df_non_para.Rds does not exist. Performing bootsrapping....")
-  OASIS_crude_boot_df_non_para <- bootnet::bootnet(estimatenetwork_OASIS_crude_boot, 
-                                                   stepwise = TRUE,
-                                                   nBoots=2500,
-                                                   nCores =5,
-                                                   statistics="all",
-                                                   communities=groups_OASIS_crude, 
-                                                   type = 'nonparametric')
-  saveRDS(OASIS_crude_boot_df_non_para,
-          "~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_non_para.Rds")
-} else {
-  print("OASIS_crude_boot_df_non_para.Rds exists, reading....")
-  OASIS_crude_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_non_para.Rds")
-}
-
-
-#################################################################################################################.
-# Edge weights bootstrap results
-#################################################################################################################.
-# Plot bootstrapped CI around the estimated edge-weights
-plot(
-  OASIS_crude_boot_df_non_para,
-  #labels = FALSE, 
-  order = "sample"
-  ) # Plot suggest that the majority of the non-zero edge weights seems to be relatively stable after bootstrapping 
-
-# Print just summary stats
-print(OASIS_crude_boot_df_non_para)
-
-# Printing mode detailed numeric results
-summary(OASIS_crude_boot_df_non_para)
-
-#################################################################################################################.
-# Stability of centrality indices using case-dropping bootstrap
-#################################################################################################################.
-# Bootstrapping routine
-if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_case.Rds")) {
-  print("Bootstrapped results in OASIS_crude_boot_df_case.Rds does not exist. Performing bootsrapping....")
-  OASIS_crude_boot_df_case <-  bootnet::bootnet(estimatenetwork_OASIS_crude_boot,
-                                             stepwise = TRUE,
-                                             type = "case", 
-                                             nBoots=2500,
-                                             nCores =5,
-                                             statistics="all",
-                                             communities=groups_OASIS_crude)
-  saveRDS(OASIS_crude_boot_df_case,
-          "~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_case.Rds")
-} else {
-  print("OASIS_crude_boot_df_case.Rds exists, reading....")
-  OASIS_crude_boot_df_case <-  readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/OASIS_crude_boot_df_case.Rds")
-}
-
-
-# Examining whether correlation between centrality estimated in original sample and correlation in propped samples is ideally 0.7 or at least 0.5.
-# "The idea is: if we can drop a lot of cases from our original sample and still preserve a high correlation between centrality indices, we have a pretty solid notion that these nodes are not being influenced by sample characteristics (i.e., they’re probably stable in our population)." (https://reisrgabriel.com/blog/2021-09-27-bootnet/)
-
-######################################################################x
-# Centrality stability
-######################################################################x
-# Centrality stability plot
-plot(OASIS_crude_boot_df_case,"all") # Plot suggest that strength is very stable while other centrality indices are problematic
-
-corStability(OASIS_crude_boot_df_case) # Expected influence and strength are above 0.75 but all "bridges" centrality measures are unstable. Thus, Expected influence and strength seems to be stable.
-#####################################################################.
-
-# Centrality plot of ExpectedInfluence
-centralityPlot(
-  include = "ExpectedInfluence",
-  estimatenetwork_OASIS_crude_boot,
-  labels=labels_items_OASIS_crude$value) # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
-
-#################################################################################################################.
-# Differences in edge weights and strength
-#################################################################################################################.
-
-#........................................................
-# Testing differences between nodes in centrality
-#........................................................
-plot(OASIS_crude_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, PAQ 12 is statistically different to majority of remaining nodes in terms of expected influence centrality
-
-#........................................................
-# Testing differences between edges - not the primary aim of this study, thus this code was commented
-#........................................................
-# plot(OASIS_crude_boot_df_non_para, "edge", plot = "difference",
-# onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
-
-```
-
-```{r plottingTheTwoNetworksOASISandODSIS}
+```{r plottingTheTwoNetworksCrudeAdjustedOASIS}
 # Open an SVG device
-svg("my_plot.svg", width = 7 * 1.9, height = 5)
+svg("./Figues/OASIS/OASIS_crude_adjusted_net.svg", width = 7 * 1.9, height = 5)
+pdf("./Figues/OASIS/OASIS_crude_adjusted_net.pdf", width = 7 * 1.9, height = 5)
 
 # Set up the plotting area to have 1 row and 2 columns
 par(mfrow=c(1,2))
@@ -1073,6 +1080,16 @@ par(mfrow=c(1,1))
 dev.off()
 
 ```
+
+The Figure \@ref(fig:my-figure1) depicts a network created from anxiety, relationship satisfaction, alexithymia and empathy items in crude and adjusted form. In the crude form, non of negative empathy facets were related with anxiety. A positive empathy facet was however indirectly linked with anxiety: higher degree of positive empathy (TEQ_CON_4) was related with higher relationship satisfaction (KMSS_1) which was than inversely linked with anxiety (OASIS_5). Interestingly, alexithymia did not have any direct link with anxiety. But there was indirect effect of alexithymia (PAQ_9) via positive empathy (TEQ_CON_4) and relationship satisfaction (KMSS_1) - see Figure \@ref(fig:my-figure1). The highest node predictability was observed in alexythymia (PAQ_9) and the lowest in relationship satisfaction (KMSS_1). 
+
+
+```{r my-figure1, echo=FALSE, fig.cap="(ref:my-figure1-caption)", fig.align="center", echo=FALSE}
+knitr::include_graphics("./Figues/OASIS/OASIS_crude_adjusted_net.pdf")
+```
+
+(ref:my-figure1-caption) represents represents ROC curve depicting ability of the ODSIS score to differentiate between clinical sample (Sample 2) and representative sample (Sample 1); ODSIS = Overall Depression Severity and Impairment Scale, ROC = Receiver Operating Characteristic Curve, black dots inside the figure denotes the ODSIS score.
+
 
 
 <!-- ODSIS -->
@@ -1286,16 +1303,22 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
   ODSIS_adjusted_boot_df_non_para <- bootnet::bootnet(estimatenetwork_ODSIS_adjusted_boot, 
                                                    stepwise = TRUE,
                                                    nBoots=2500,
-                                                   nCores =5,
+                                                   nCores =7,
                                                    statistics="all",
-                                                   communities=groups_ODSIS_adjusted, 
-                                                   type = 'nonparametric')
+                                                   type = 'nonparametric'
+                                                   )
   saveRDS(ODSIS_adjusted_boot_df_non_para,
           "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")
 } else {
   print("ODSIS_adjusted_boot_df_non_para.Rds exists, reading....")
   ODSIS_adjusted_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")
 }
+
+
+# Creating a table with edge statistic and predictability
+ODSIS_adjusted_edge_weight_predictability_tab <- small_boot_table(bootnet_output = ODSIS_adjusted_boot_df_non_para, 
+                                                    predict_function_output = pred_obj_ODSIS_adjusted) 
+
 
 
 #################################################################################################################.
@@ -1324,9 +1347,10 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
                                              stepwise = TRUE,
                                              type = "case", 
                                              nBoots=2500,
-                                             nCores =5,
-                                             statistics="all",
-                                             communities=groups_ODSIS_adjusted)
+                                             nCores =7,
+                                             statistics="all"
+                                             #communities=groups_ODSIS_adjusted
+                                             )
   saveRDS(ODSIS_adjusted_boot_df_case,
           "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")
 } else {
@@ -1365,6 +1389,7 @@ plot(ODSIS_adjusted_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, 
 #........................................................
 # Testing differences between edges - not the primary aim of this study, thus this code was commented
 #........................................................
+# plot(OASIS_adjusted_boot_df_non_para, plot = "interval", split0 = TRUE, order="sample", labels=TRUE)
 # plot(ODSIS_adjusted_boot_df_non_para, "edge", plot = "difference",
 # onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
 
@@ -1556,9 +1581,9 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
   ODSIS_crude_boot_df_non_para <- bootnet::bootnet(estimatenetwork_ODSIS_crude_boot, 
                                                    stepwise = TRUE,
                                                    nBoots=2500,
-                                                   nCores =5,
+                                                   nCores =7,
                                                    statistics="all",
-                                                   communities=groups_ODSIS_crude, 
+                                                   #communities=groups_ODSIS_crude, 
                                                    type = 'nonparametric')
   saveRDS(ODSIS_crude_boot_df_non_para,
           "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_crude_boot_df_non_para.Rds")
@@ -1566,6 +1591,10 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
   print("ODSIS_crude_boot_df_non_para.Rds exists, reading....")
   ODSIS_crude_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_crude_boot_df_non_para.Rds")
 }
+
+# Creating a table with edge statistic and predictability
+ODSIS_crude_edge_weight_predictability_tab <- small_boot_table(bootnet_output = ODSIS_crude_boot_df_non_para, 
+                                                    predict_function_output = pred_obj_ODSIS_crude) 
 
 
 #################################################################################################################.
@@ -1594,9 +1623,10 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
                                              stepwise = TRUE,
                                              type = "case", 
                                              nBoots=2500,
-                                             nCores =5,
-                                             statistics="all",
-                                             communities=groups_ODSIS_crude)
+                                             nCores =7,
+                                             statistics="all"
+                                             #communities=groups_ODSIS_crude
+                                             )
   saveRDS(ODSIS_crude_boot_df_case,
           "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_crude_boot_df_case.Rds")
 } else {
@@ -1635,10 +1665,55 @@ plot(ODSIS_crude_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, PAQ
 #........................................................
 # Testing differences between edges - not the primary aim of this study, thus this code was commented
 #........................................................
+# plot(OASIS_adjusted_boot_df_non_para, plot = "interval", split0 = TRUE, order="sample", labels=TRUE)
 # plot(ODSIS_crude_boot_df_non_para, "edge", plot = "difference",
 # onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
 
 ```
+
+```{r printing_tables_into_supplementary_material, include=FALSE}
+portrait_section_prop <- prop_section(page_size = page_size(orient = "portrait"))
+landscape_section_prop <- prop_section(page_size = page_size(orient = "landscape", width = 17, height = 17))
+
+list_of_boot_tables = mget(ls(pattern = "_edge_weight_predictability_tab"))
+# list_of_boot_tables = mget(ls(pattern = "_small_boot_table"))
+
+list_of_boot_tab_flextab <- list()
+
+for (tab in seq_along(list_of_boot_tables)) {
+  print(paste("processing",names(list_of_boot_tables[tab])))
+ list_of_boot_tab_flextab[[tab]] <- list_of_boot_tables[[tab]] %>%
+  mutate_if(is.numeric, round, 2) %>% 
+  flextable() %>%
+  #add_footer_lines("OASIS = Overall xxxx") %>% 
+  apa_theme() %>% 
+    flextable::set_caption(
+    flextable::as_paragraph(
+      as_chunk(paste0("Supplementary Table ", tab,": Edge weights from sample and bootstrapp as well as predictability of individual nodes"), props = fp_text_default(font.family = "Times New Roman",font.size = 12))
+    ), word_stylename = "Table Caption"
+  ) 
+ # save to word
+flextable::save_as_docx(list_of_boot_tab_flextab[[tab]], path = paste0("~/Supplementary_materials/Supplementary_tables/",names(list_of_boot_tables[tab]),".docx"), pr_section = sect_properties)
+
+}
+
+```
+
+
+$$
+\text{EBIC} = -2 \text{LL}(\hat{\theta}) + J \log(n) + 2\gamma J \log(p - 1)
+$$
+
+In the context of the Extended Bayesian Information Criterion (EBIC) model, the parameters are defined as follows:
+
+- $\hat{\theta}$ represents the estimated parameters of the model.
+- $\text{LL}(\hat{\theta})$ denotes the log likelihood of the model given the estimated parameters $\hat{\theta}$.
+- $J$ is the number of parameters in the model.
+- $n$ refers to the sample size, or the number of observations.
+- $p$ is the total number of variables in the model.
+- $\gamma$ is a hyperparameter that controls the penalty's strength on model complexity, specifically the number of parameters.
+
+This model is particularly useful in high-dimensional data settings, adjusting for the number of observations and variables to enhance model selection.
 
 ```{r exportingCondaPackages, include=FALSE}
 reticulate::conda_export(envname = "structEmp")
