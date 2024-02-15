@@ -1,0 +1,4 @@
+name: structEmp
+channels:
+  - defaults
+prefix: /home/rstudio/.local/share/reticulate-second-version/envs/structEmp

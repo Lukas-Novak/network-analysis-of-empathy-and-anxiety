@@ -17,7 +17,7 @@ services:
       # Python and conda related things 
       - ./environment.yml:/home/rstudio/environment.yml
       # - ./.pyenv/:/home/rstudio/.pyenv/
-      - ./.local/share/r-miniconda/:/home/rstudio/.local/share/r-miniconda/
+      - ./.local/share/:/home/rstudio/.local/share/
     #   # Mounting data
       - ./Data/:/home/rstudio/Data/
       # Mounting could save time if there is progressive work on the project but it is untested

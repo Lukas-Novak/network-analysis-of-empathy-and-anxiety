@@ -26,6 +26,19 @@ https://www.frontiersin.org/articles/10.3389/fpubh.2022.1034119/full#SM1
 many studies do not distignush between facets of affective empathy - p/n.despite different neural and behavioral correlates (one parahraph).
 existing studies did not investigave a key factors associated with empathy that might affect relationship between empathy and anxiety. One of these factors are alexithymia and satisfaction in romantic relatioinhip. Especially these two psychological constructs migt affect the link between empathy and anxiety. (one paragraph).
 
+To make analysis more fancy we might create:
+- 1) network only from empathy, anxiety and alexithymia
+- 2) network only from empathy, anxiety and relationship satisfaction 
+- 3) network only from empathy, anxiety, alexithymia and relationship satisfaction 
+- 4) GAD using only the most central symptoms identified in the previous graphs (as use of all symptoms is not recommended see Sacha paper on COVID)
+
+Alaternatively: 
+- 1) Network with everything (with identification of most important sympltoms), however separately for:
+      - Males
+      - Females 
+- 2) GAD from these most important symptoms (Males and females together)
+
+
 ## Methods 
 
 ### Network analysis 

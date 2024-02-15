@@ -27,7 +27,7 @@
 
 # Uncomment below lines if needed in the future
 !renv/
-!.local/share/r-miniconda/
+!.local/share/
 #!Scripts/
 #!mri.std.prepar.script.Rmd
 #!Data/

@@ -218,12 +218,11 @@ RUN sudo R -e "renv::init(load = TRUE)"
 
 RUN chown -R rstudio:rstudio /home/rstudio/renv && chmod -R u+rwX /home/rstudio/renv
 
-ENV R_LIBS_SITE /home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu
-
 RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "renv::install('reticulate@${RETICULATE_VERSION}'); \
- renv::install('rstudioapi@${RSTUDIOAPI_VERSION}'); \
- renv::isolate(); \
  reticulate::install_python(version = '3.10.13')"
+
+RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "renv::install('rstudioapi@${RSTUDIOAPI_VERSION}'); \
+    renv::isolate()"
 
 # force = TRUE, restart = TRUE - this needs to be tested and thinked about
 # RUN sudo R -e "renv::init(bare = FALSE)"
@@ -248,9 +247,12 @@ RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "renv::install('reticulate
 #  reticulate::install_miniconda(); \
 #  reticulate::conda_create('r-reticulate', environment = 'environment.yml')"
 
+
 # RUN sudo R -e "system("sudo RENV_PATHS_LIBRARY='/home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu' Rscript -e 'renv::install(\"BiocManager\", version = \"1.30.22\")' && renv::isolate()")"
 # Copy the current directory contents into the container at /home/app
 # RUN sudo R -e "system('sudo RENV_PATHS_LIBRARY=\"/home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu\" Rscript -e \"renv::install('BiocManager', version = '1.30.22')" && renv::isolate()')"
+
+ENV R_LIBS_SITE /home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu
 
 COPY . /home/rstudio/
 
