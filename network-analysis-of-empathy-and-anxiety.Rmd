@@ -617,7 +617,7 @@ nvars_OASIS_crude_total <- ncol(networkVarsReducedEGA_OASIS_crude_total)
 groups_OASIS_crude_total <- structure(list(Alexithymia = c(1), 
                          Empathy = c(2), 
                          "Relationship satisfaction" = c(3),
-                         Depresssion = c(4)
+                         Anxiety = c(4)
                          ), 
                     Names = c("Alexithymia", 
                               "Empathy",
@@ -874,16 +874,16 @@ groups_OASIS_adjusted_total <- structure(list(
                          Alexithymia = c(1), 
                          Empathy = c(2), 
                          "Relationship satisfaction" = c(3),
+                         Anxiety = c(7),
                          Age = c(4),
-                         Anxiety = c(7)
                          #Gender = c(16),
                          #Education = c(17),
                          ), 
                     Names = c("Alexithymia", 
                               "Empathy",
                               "Relationship satisfaction",
+                              "Anxiety",
                               "Age",
-                              "Anxiety"
                               #"Gender",
                               #"Education",
                               )
@@ -915,7 +915,7 @@ OASIS_adjusted_total_net_graph <- qgraph(
            pie = pred_obj_OASIS_adjusted_total_merged_errors, # provide R2 as input
            pieColor = rep('#377EB8',nvars_OASIS_adjusted_total),
            edge.color = Network_mgmReduced_OASIS_adjusted_total$pairwise$edgecolor,
-           title = "adjusted Network",
+           title = "Adjusted Network",
            label.cex = 0.6,
            cut = 0,
     legend = TRUE, # should a legend be plotted?
@@ -1083,6 +1083,21 @@ par(mfrow=c(1,1))
 dev.off()
 
 ```
+
+## Total score analysis 
+
+## Anxiety
+ In crude effect network, results revealed that there was a significant positive link between empathy and anxiety as well as between empathy and romantic relationship satisfaction. The romantic relationship satisfaction was inversely linked with anxiety. Finally, alexithymia was inversly related with empathy. In Adjusted Network, all described relationships remained signifincant and have not changed their direction. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy (\@ref(fig:my-figure1)). 
+
+```{r my-figure1, echo=FALSE, fig.cap="(ref:my-figure1-caption)", fig.align="center", echo=FALSE}
+knitr::include_graphics("./Figues/OASIS/OASIS_crude_adjusted_total_net.pdf")
+```
+
+(ref:my-figure1-caption) represents represents ROC curve depicting ability of the ODSIS score to differentiate between clinical sample (Sample 2) and representative sample (Sample 1); ODSIS = Overall Depression Severity and Impairment Scale, ROC = Receiver Operating Characteristic Curve, black dots inside the figure denotes the ODSIS score.
+
+## Depression
+
+
 
 <!-- Individual items -->
 
@@ -1456,7 +1471,7 @@ OASIS_adjusted_net_graph <- qgraph(
            pie = pred_obj_OASIS_adjusted_merged_errors, # provide R2 as input
            pieColor = rep('#377EB8',nvars_OASIS_adjusted),
            edge.color = Network_mgmReduced_OASIS_adjusted$pairwise$edgecolor,
-           title = "adjusted Network",
+           title = "Adjusted Network",
            label.cex = 0.6,
            cut = 0,
     legend = TRUE, # should a legend be plotted?
@@ -1625,14 +1640,14 @@ dev.off()
 
 ```
 
-The Figure \@ref(fig:my-figure1) depicts a network created from anxiety, relationship satisfaction, alexithymia and empathy items in crude and adjusted form. In the crude form, non of negative empathy facets were related with anxiety. A positive empathy facet was however indirectly linked with anxiety: higher degree of positive empathy (TEQ_CON_4) was related with higher relationship satisfaction (KMSS_1) which was than inversely linked with anxiety (OASIS_5). Interestingly, alexithymia did not have any direct link with anxiety. But there was indirect effect of alexithymia (PAQ_9) via positive empathy (TEQ_CON_4) and relationship satisfaction (KMSS_1) - see Figure \@ref(fig:my-figure1). In the ajusted effect however, this indirect effect was not significant (Figure \@ref(fig:my-figure1)). The highest node predictability was observed in alexythymia (PAQ_12) and the lowest in relationship satisfaction (KMSS_1) in crude as well as in the adjusted effect. 
+The Figure \@ref(fig:my-figure2) depicts a network created from anxiety, relationship satisfaction, alexithymia and empathy items in crude and adjusted form. In the crude form, non of negative empathy facets were related with anxiety. A positive empathy facet was however indirectly linked with anxiety: higher degree of positive empathy (TEQ_CON_4) was related with higher relationship satisfaction (KMSS_1) which was than inversely linked with anxiety (OASIS_5). Interestingly, alexithymia did not have any direct link with anxiety. But there was indirect effect of alexithymia (PAQ_9) via positive empathy (TEQ_CON_4) and relationship satisfaction (KMSS_1) - see Figure \@ref(fig:my-figure2). In the ajusted effect however, this indirect effect was not significant (Figure \@ref(fig:my-figure2)). The highest node predictability was observed in alexythymia (PAQ_12) and the lowest in relationship satisfaction (KMSS_1) in crude as well as in the adjusted effect. 
 
 
-```{r my-figure1, echo=FALSE, fig.cap="(ref:my-figure1-caption)", fig.align="center", echo=FALSE}
+```{r my-figure2, echo=FALSE, fig.cap="(ref:my-figure2-caption)", fig.align="center", echo=FALSE}
 knitr::include_graphics("./Figues/OASIS/OASIS_crude_adjusted_net.pdf")
 ```
 
-(ref:my-figure1-caption) represents represents ROC curve depicting ability of the ODSIS score to differentiate between clinical sample (Sample 2) and representative sample (Sample 1); ODSIS = Overall Depression Severity and Impairment Scale, ROC = Receiver Operating Characteristic Curve, black dots inside the figure denotes the ODSIS score.
+(ref:my-figure2-caption) represents represents ROC curve depicting ability of the ODSIS score to differentiate between clinical sample (Sample 2) and representative sample (Sample 1); ODSIS = Overall Depression Severity and Impairment Scale, ROC = Receiver Operating Characteristic Curve, black dots inside the figure denotes the ODSIS score.
 
 
 <!-- ODSIS -->
@@ -1787,7 +1802,7 @@ ODSIS_adjusted_net_graph <- qgraph(
            pie = pred_obj_ODSIS_adjusted_merged_errors, # provide R2 as input
            pieColor = rep('#377EB8',nvars_ODSIS_adjusted),
            edge.color = Network_mgmReduced_ODSIS_adjusted$pairwise$edgecolor,
-           title = "adjusted Network",
+           title = "Adjusted Network",
            label.cex = 0.6,
            cut = 0,
     legend = TRUE, # should a legend be plotted?
