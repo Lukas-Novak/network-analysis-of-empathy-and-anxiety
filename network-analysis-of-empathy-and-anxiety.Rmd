@@ -1189,7 +1189,7 @@ labels_items_ODSIS_crude_total <-  labels_ODSIS_crude_total %>%
 # Grapth estimations
 ODSIS_crude_total_net_graph <- qgraph(
            Network_mgmReduced_ODSIS_crude_total$pairwise$wadj,
-           layout = "spring",
+           layout = OASIS_crude_total_net_graph$layout,
            labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS_crude_total)), 
            DoNotPlot = TRUE,
            groups = groups_ODSIS_crude_total,
@@ -1452,7 +1452,7 @@ labels_items_ODSIS_adjusted_total <-  labels_ODSIS_adjusted_total %>%
 # Grapth estimations
 ODSIS_adjusted_total_net_graph <- qgraph(
            Network_mgmReduced_ODSIS_adjusted_total$pairwise$wadj,
-           layout = "spring",
+           layout = OASIS_adjusted_total_net_graph$layout,
            labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS_adjusted_total)), 
            DoNotPlot = TRUE,
            groups = groups_ODSIS_adjusted_total,
@@ -1604,40 +1604,88 @@ plot(ODSIS_adjusted_total_boot_df_non_para, "ExpectedInfluence", "difference") #
 
 ```{r plottingTheTwoNetworksCrudeAdjustedTotalODSIS}
 # Open an SVG device
-svg("./Figues/ODSIS/ODSIS_crude_adjusted_total_net.svg", width = 7 * 1.9, height = 5)
-pdf("./Figues/ODSIS/ODSIS_crude_adjusted_total_net.pdf", width = 7 * 1.9, height = 5)
+# svg("./Figues/ODSIS/ODSIS_crude_adjusted_total_net.svg", width = 7 * 1.9, height = 5)
+# pdf("./Figues/ODSIS/ODSIS_crude_adjusted_total_net.pdf", width = 7 * 1.9, height = 5)
+# 
+# # Set up the plotting area to have 1 row and 2 columns
+# par(mfrow=c(1,2))
+# 
+# # Plot the 'crude' network
+# plot(ODSIS_crude_total_net_graph)
+# # Draw a dashed line on the extreme right of the first plot
+# abline(v = max(par("usr")[1], par("usr")[2]), lty = 2)
+# 
+# # Plot the 'adjusted' network
+# plot(ODSIS_adjusted_total_net_graph)
+# # Draw a dashed line on the extreme left of the second plot
+# abline(v = min(par("usr")[1], par("usr")[2]), lty = 2)
+# 
+# # Reset the plotting area to default (optional)
+# par(mfrow=c(1,1))
+# 
+# # Close the SVG device
+# dev.off()
 
-# Set up the plotting area to have 1 row and 2 columns
-par(mfrow=c(1,2))
+#....................................................................................................
+# this code in R generates one row of plots of two columns, edit this code so it will create a 2x2 table of figure columns duplicate the figures objects in the code:
 
-# Plot the 'crude' network
+# Open an SVG device with adjusted dimensions for 2x2 layout
+svg("./Figures/ODSIS/ODSIS_crude_adjusted_total_net.svg", width = 14, height = 10)
+pdf("./Figures/ODSIS/ODSIS_crude_adjusted_total_net.pdf", width = 14, height = 10)
+
+# Set up the plotting area to have 2 rows and 2 columns
+par(mfrow=c(2,2))
+
+# Plot the 'crude' network (first instance)
+plot(OASIS_crude_total_net_graph)
+# No additional dashed lines necessary here for division
+
+# Plot the 'adjusted' network (first instance)
+plot(OASIS_adjusted_total_net_graph)
+# Again, no additional dashed lines necessary here for division
+
+# Plot the 'crude' network (second instance, duplicated)
 plot(ODSIS_crude_total_net_graph)
-# Draw a dashed line on the extreme right of the first plot
-abline(v = max(par("usr")[1], par("usr")[2]), lty = 2)
+# No additional dashed lines necessary here for division
 
-# Plot the 'adjusted' network
+# Plot the 'adjusted' network (second instance, duplicated)
 plot(ODSIS_adjusted_total_net_graph)
-# Draw a dashed line on the extreme left of the second plot
-abline(v = min(par("usr")[1], par("usr")[2]), lty = 2)
+# No additional dashed lines necessary here for division
 
-# Reset the plotting area to default (optional)
-par(mfrow=c(1,1))
+# Reset the plotting parameters to overlay a single horizontal dashed line across the figure
+par(mfrow=c(1,1), new=TRUE, mar=c(0, 0, 0, 0))
 
-# Close the SVG device
+# Overlay a plot that covers the entire area of the figure without axes, labels, or margins
+plot(0, type="n", xlim=c(0, 1), ylim=c(0, 1), xaxt='n', yaxt='n', ann=FALSE)
+
+# Draw a single horizontal dashed line across the middle of the figure
+abline(h=0.5, lty=2)
+
+# Close the SVG and PDF devices
 dev.off()
 
 ```
 
 ## Total score analysis 
 
-## Anxiety
- In crude effect network, results revealed that there was a significant positive link between empathy and anxiety as well as between empathy and romantic relationship satisfaction. The romantic relationship satisfaction was inversely linked with anxiety. Finally, alexithymia was inversly related with empathy. In Adjusted Network, all described relationships remained signifincant and have not changed their direction. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy (\@ref(fig:my-figure1)). 
+### Anxiety
+
+  In crude network there were two positive edges: first, between empathy and anxiety and second between empathy and romantic relationship satisfaction. In the same network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety and second between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy as compared with other nodes (\@ref(fig:my-figure1)). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
+
+  
+  Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
+  
+## Depression
+
+  In contrast to crude effect in anxiety network, the link between empathy and depression seemd to be weaker
+
+  Similarly as in anxiety, in crude depressioni network there were two positive links in the network: first, between empathy and anxiety and second between empathy and romantic relationship satisfaction. In the same network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety and second between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy as compared with other nodes (\@ref(fig:my-figure1)). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
 
 ```{r my-figure1, echo=FALSE, fig.cap="(ref:my-figure1-caption)", fig.align="center", echo=FALSE}
 knitr::include_graphics("./Figues/OASIS/OASIS_crude_adjusted_total_net.pdf")
 ```
 
-(ref:my-figure1-caption) represents represents ROC curve depicting ability of the ODSIS score to differentiate between clinical sample (Sample 2) and representative sample (Sample 1); ODSIS = Overall Depression Severity and Impairment Scale, ROC = Receiver Operating Characteristic Curve, black dots inside the figure denotes the ODSIS score.
+(ref:my-figure1-caption) represents crude and adjusted network of anxiety and empathy, alexithymia and relationship satisfaction. Thicker edges represents stronger associations while thin edges reflects weak associations. Red edges reflects negative associations, blue positive associations and gray undirected significant associations. Rings around the circles refers to node predictability. Higher degree of gray color inside these circles reflects higher node predictability.    
 
 ## Depression
 
@@ -2306,7 +2354,7 @@ groups_ODSIS_adjusted <- structure(list(Alexithymia = c(1,2,3,4,5,6,7,8),
                          #Age = c(15),
                          #Gender = c(16),
                          #Education = c(17),
-                         Depresssion = c(18,19,20)
+                         Depresssion = c(18,19)
                          ), 
                     Names = c("Alexithymia", 
                               "Empathy",
@@ -2798,7 +2846,6 @@ flextable::save_as_docx(list_of_boot_tab_flextab[[tab]], path = paste0("~/Supple
 }
 
 ```
-
 
 $$
 \text{EBIC} = -2 \text{LL}(\hat{\theta}) + J \log(n) + 2\gamma J \log(p - 1)
