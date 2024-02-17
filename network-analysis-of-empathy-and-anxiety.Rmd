@@ -1670,12 +1670,12 @@ dev.off()
 
 ### Anxiety
 
-  In crude network there were two positive edges: first, between empathy and anxiety and second between empathy and romantic relationship satisfaction. In the same network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety and second between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy as compared with other nodes (\@ref(fig:my-figure1)). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
-
-  
-  Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
+  In crude network there were two positive edges: first, between empathy and anxiety and second between empathy and romantic relationship satisfaction. In the same network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety and second between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy as compared with other nodes (\@ref(fig:my-figure1)). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
   
 ## Depression
+
+  In both crude and adjusted effect network of depression, there were several differences as compared with anxiety network. First, the link between empathy and depression in crude network seem to be weaker and in adjusted network disapeared completely. Second, alexithymia was dirently related with depression in both crude and adjusted network. Other relationships in the network were similar as in anxiety network including node predictability which was the highest in empathy. Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online.
+
 
   In contrast to crude effect in anxiety network, the link between empathy and depression seemd to be weaker
 
