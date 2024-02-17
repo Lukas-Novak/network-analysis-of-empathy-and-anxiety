@@ -126,8 +126,8 @@ r_refs("r-references.bib")
 
 
 if (!dir.exists("Figures")) {
-  dir.create("Figues/OASIS",recursive = TRUE)
-  dir.create("Figues/ODSIS", recursive = TRUE)
+  dir.create("Figures/OASIS",recursive = TRUE)
+  dir.create("Figures/ODSIS", recursive = TRUE)
 }
 
 
@@ -618,12 +618,12 @@ nvars_OASIS_crude_total <- ncol(networkVarsReducedEGA_OASIS_crude_total)
 groups_OASIS_crude_total <- structure(list(Alexithymia = c(1), 
                          Empathy = c(2), 
                          "Relationship satisfaction" = c(3),
-                         Anxiety = c(4)
+                         "Anxiety/Depression" = c(4)
                          ), 
                     Names = c("Alexithymia", 
                               "Empathy",
                               "Relationship satisfaction",
-                              "Anxiety"
+                              "Anxiety/Depression"
                               )
                     )
 
@@ -654,7 +654,7 @@ OASIS_crude_total_net_graph <- qgraph(
            pie = pred_obj_OASIS_crude_total$error[,2], # provide R2 as input
            pieColor = rep('#377EB8',nvars_OASIS_crude_total),
            edge.color = Network_mgmReduced_OASIS_crude_total$pairwise$edgecolor,
-           title = "Crude Network",
+           title = "Crude Network (Anxiety)",
            label.cex = 0.75,
            cut = 0,
     legend = FALSE, # should a legend be plotted?
@@ -875,7 +875,7 @@ groups_OASIS_adjusted_total <- structure(list(
                          Alexithymia = c(1), 
                          Empathy = c(2), 
                          "Relationship satisfaction" = c(3),
-                         Anxiety = c(7),
+                         "Anxiety/Depression" = c(7),
                          Age = c(4)
                          #Gender = c(16),
                          #Education = c(17),
@@ -883,7 +883,7 @@ groups_OASIS_adjusted_total <- structure(list(
                     Names = c("Alexithymia", 
                               "Empathy",
                               "Relationship satisfaction",
-                              "Anxiety",
+                              "Anxiety/Depression",
                               "Age"
                               #"Gender",
                               #"Education",
@@ -916,10 +916,10 @@ OASIS_adjusted_total_net_graph <- qgraph(
            pie = pred_obj_OASIS_adjusted_total_merged_errors, # provide R2 as input
            pieColor = rep('#377EB8',nvars_OASIS_adjusted_total),
            edge.color = Network_mgmReduced_OASIS_adjusted_total$pairwise$edgecolor,
-           title = "Adjusted Network",
+           title = "Adjusted Network (Anxiety)",
            label.cex = 0.6,
            cut = 0,
-    legend = TRUE, # should a legend be plotted?
+    legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
     legend.cex = 0.4, # size of the legend
     vsize = 8,
@@ -1059,10 +1059,10 @@ plot(OASIS_adjusted_total_boot_df_non_para, "ExpectedInfluence", "difference") #
 
 ```
 
-```{r plottingTheTwoNetworksCrudeAdjustedTotalOASIS}
+```{r plottingTheTwoNetworksCrudeAdjustedTotalOASIS, eval=FALSE, include=FALSE}
 # Open an SVG device
-svg("./Figues/OASIS/OASIS_crude_adjusted_total_net.svg", width = 7 * 1.9, height = 5)
-pdf("./Figues/OASIS/OASIS_crude_adjusted_total_net.pdf", width = 7 * 1.9, height = 5)
+svg("./Figures/OASIS/OASIS_crude_adjusted_total_net.svg", width = 7 * 1.9, height = 5)
+pdf("./Figures/OASIS/OASIS_crude_adjusted_total_net.pdf", width = 7 * 1.9, height = 5)
 
 # Set up the plotting area to have 1 row and 2 columns
 par(mfrow=c(1,2))
@@ -1161,12 +1161,12 @@ nvars_ODSIS_crude_total <- ncol(networkVarsReducedEGA_ODSIS_crude_total)
 groups_ODSIS_crude_total <- structure(list(Alexithymia = c(1), 
                          Empathy = c(2), 
                          "Relationship satisfaction" = c(3),
-                         Anxiety = c(4)
+                         "Anxiety/Depression" = c(4)
                          ), 
                     Names = c("Alexithymia", 
                               "Empathy",
                               "Relationship satisfaction",
-                              "Anxiety"
+                              "Anxiety/Depression"
                               )
                     )
 
@@ -1197,10 +1197,10 @@ ODSIS_crude_total_net_graph <- qgraph(
            pie = pred_obj_ODSIS_crude_total$error[,2], # provide R2 as input
            pieColor = rep('#377EB8',nvars_ODSIS_crude_total),
            edge.color = Network_mgmReduced_ODSIS_crude_total$pairwise$edgecolor,
-           title = "Crude Network",
+           title = "Crude Network (Depression)",
            label.cex = 0.75,
            cut = 0,
-    legend = FALSE, # should a legend be plotted?
+    legend = TRUE, # should a legend be plotted?
     label.scale = TRUE,
     legend.cex = 0.5, # size of the legend
     vsize = 8,
@@ -1418,7 +1418,7 @@ groups_ODSIS_adjusted_total <- structure(list(
                          Alexithymia = c(1), 
                          Empathy = c(2), 
                          "Relationship satisfaction" = c(3),
-                         Anxiety = c(7),
+                         "Anxiety/Depression" = c(7),
                          Age = c(4)
                          #Gender = c(16),
                          #Education = c(17),
@@ -1426,7 +1426,7 @@ groups_ODSIS_adjusted_total <- structure(list(
                     Names = c("Alexithymia", 
                               "Empathy",
                               "Relationship satisfaction",
-                              "Anxiety",
+                              "Anxiety/Depression",
                               "Age"
                               #"Gender",
                               #"Education",
@@ -1459,10 +1459,10 @@ ODSIS_adjusted_total_net_graph <- qgraph(
            pie = pred_obj_ODSIS_adjusted_total_merged_errors, # provide R2 as input
            pieColor = rep('#377EB8',nvars_ODSIS_adjusted_total),
            edge.color = Network_mgmReduced_ODSIS_adjusted_total$pairwise$edgecolor,
-           title = "Adjusted Network",
+           title = "Adjusted Network (Depression)",
            label.cex = 0.6,
            cut = 0,
-    legend = TRUE, # should a legend be plotted?
+    legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
     legend.cex = 0.4, # size of the legend
     vsize = 8,
@@ -1604,8 +1604,8 @@ plot(ODSIS_adjusted_total_boot_df_non_para, "ExpectedInfluence", "difference") #
 
 ```{r plottingTheTwoNetworksCrudeAdjustedTotalODSIS}
 # Open an SVG device
-# svg("./Figues/ODSIS/ODSIS_crude_adjusted_total_net.svg", width = 7 * 1.9, height = 5)
-# pdf("./Figues/ODSIS/ODSIS_crude_adjusted_total_net.pdf", width = 7 * 1.9, height = 5)
+# svg("./Figures/ODSIS/ODSIS_crude_adjusted_total_net.svg", width = 7 * 1.9, height = 5)
+# pdf("./Figures/ODSIS/ODSIS_crude_adjusted_total_net.pdf", width = 7 * 1.9, height = 5)
 # 
 # # Set up the plotting area to have 1 row and 2 columns
 # par(mfrow=c(1,2))
@@ -1629,40 +1629,55 @@ plot(ODSIS_adjusted_total_boot_df_non_para, "ExpectedInfluence", "difference") #
 #....................................................................................................
 # this code in R generates one row of plots of two columns, edit this code so it will create a 2x2 table of figure columns duplicate the figures objects in the code:
 
-# Open an SVG device with adjusted dimensions for 2x2 layout
-svg("./Figures/ODSIS/ODSIS_crude_adjusted_total_net.svg", width = 14, height = 10)
-pdf("./Figures/ODSIS/ODSIS_crude_adjusted_total_net.pdf", width = 14, height = 10)
+# Define a list of functions to open each device with specified dimensions
+open_devices <- list(
+  svg_device = function() {
+    # Open an SVG device with adjusted dimensions for 2x2 layout
+    svg("./Figures/totals_network.svg", width = 14, height = 10)
+  },
+  pdf_device = function() {
+    # Open a PDF device with adjusted dimensions for 2x2 layout
+    pdf("./Figures/totals_network.pdf", width = 14, height = 10)
+  }
+)
 
-# Set up the plotting area to have 2 rows and 2 columns
-par(mfrow=c(2,2))
+# Function to plot the graphs
+plot_graphs <- function() {
+  # Set up the plotting area to have 2 rows and 2 columns
+  par(mfrow=c(2,2))
+  
+  # Plot the 'crude' network (first instance)
+  plot(OASIS_crude_total_net_graph)
+  # No additional dashed lines necessary here for division
+  
+  # Plot the 'crude' network (second instance, duplicated)
+  plot(ODSIS_crude_total_net_graph)
+  # No additional dashed lines necessary here for division
+  
+  # Plot the 'adjusted' network (first instance)
+  plot(OASIS_adjusted_total_net_graph)
+  # Again, no additional dashed lines necessary here for division
+  
+    # Plot the 'adjusted' network (second instance, duplicated)
+  plot(ODSIS_adjusted_total_net_graph)
+  # No additional dashed lines necessary here for division
+  
+  # Reset the plotting parameters to overlay a single horizontal dashed line across the figure
+  par(mfrow=c(1,1), new=TRUE, mar=c(0, 0, 0, 0))
+  # Overlay a plot that covers the entire area of the figure without axes, labels, or margins
+  plot(0, type="n", xlim=c(0, 1), ylim=c(0, 1), xaxt='n', yaxt='n', ann=FALSE)
+  # Draw a single horizontal dashed line across the middle of the figure
+  abline(h=0.5, lty=2)
+}
 
-# Plot the 'crude' network (first instance)
-plot(OASIS_crude_total_net_graph)
-# No additional dashed lines necessary here for division
+# Loop through each device opening function, plot, and then close the device
+for(device_func in open_devices) {
+  device_func() # Open device
+  plot_graphs() # Execute plotting commands
+  dev.off() # Close the device, saving the file
+}
 
-# Plot the 'adjusted' network (first instance)
-plot(OASIS_adjusted_total_net_graph)
-# Again, no additional dashed lines necessary here for division
 
-# Plot the 'crude' network (second instance, duplicated)
-plot(ODSIS_crude_total_net_graph)
-# No additional dashed lines necessary here for division
-
-# Plot the 'adjusted' network (second instance, duplicated)
-plot(ODSIS_adjusted_total_net_graph)
-# No additional dashed lines necessary here for division
-
-# Reset the plotting parameters to overlay a single horizontal dashed line across the figure
-par(mfrow=c(1,1), new=TRUE, mar=c(0, 0, 0, 0))
-
-# Overlay a plot that covers the entire area of the figure without axes, labels, or margins
-plot(0, type="n", xlim=c(0, 1), ylim=c(0, 1), xaxt='n', yaxt='n', ann=FALSE)
-
-# Draw a single horizontal dashed line across the middle of the figure
-abline(h=0.5, lty=2)
-
-# Close the SVG and PDF devices
-dev.off()
 
 ```
 
@@ -1670,24 +1685,19 @@ dev.off()
 
 ### Anxiety
 
-  In crude network there were two positive edges: first, between empathy and anxiety and second between empathy and romantic relationship satisfaction. In the same network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety and second between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy as compared with other nodes (\@ref(fig:my-figure1)). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
+  In crude network there were two positive edges: first, between empathy and anxiety and second between empathy and romantic relationship satisfaction. Moreover, relationship satisfaction also consisted of node through which empathy was indirectly related with anxiety (\@ref(fig:my-figure1)). In the this network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety and second between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy as compared with other nodes (\@ref(fig:my-figure1)). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
   
 ## Depression
 
-  In both crude and adjusted effect network of depression, there were several differences as compared with anxiety network. First, the link between empathy and depression in crude network seem to be weaker and in adjusted network disapeared completely. Second, alexithymia was dirently related with depression in both crude and adjusted network. Other relationships in the network were similar as in anxiety network including node predictability which was the highest in empathy. Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online.
-
-
-  In contrast to crude effect in anxiety network, the link between empathy and depression seemd to be weaker
-
-  Similarly as in anxiety, in crude depressioni network there were two positive links in the network: first, between empathy and anxiety and second between empathy and romantic relationship satisfaction. In the same network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety and second between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In both crude as well as in the adjusted effect, predictability of nodes was highest in empathy as compared with other nodes (\@ref(fig:my-figure1)). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online. 
+  In both crude and adjusted effect network of depression, there were several differences as compared with anxiety network. First, the link between empathy and depression in crude network seem to be weaker and in adjusted network disappeared completely. Second, alexithymia was directly related with depression in both crude and adjusted network. Other relationships in the network were similar as in anxiety network including node predictability which was the highest in empathy (\@ref(fig:my-figure1)). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online.
 
 ```{r my-figure1, echo=FALSE, fig.cap="(ref:my-figure1-caption)", fig.align="center", echo=FALSE}
-knitr::include_graphics("./Figues/OASIS/OASIS_crude_adjusted_total_net.pdf")
+knitr::include_graphics("./Figures/totals_network.svg")
 ```
 
-(ref:my-figure1-caption) represents crude and adjusted network of anxiety and empathy, alexithymia and relationship satisfaction. Thicker edges represents stronger associations while thin edges reflects weak associations. Red edges reflects negative associations, blue positive associations and gray undirected significant associations. Rings around the circles refers to node predictability. Higher degree of gray color inside these circles reflects higher node predictability.    
+(ref:my-figure1-caption) represents crude and adjusted network of empathy and alexithymia, relationship satisfaction and depression each treated as a total score. Thicker edges represents stronger associations while thin edges reflects weak associations. Red edges reflects negative associations, blue positive associations and gray undirected significant associations. Rings around the circles refers to node predictability. Higher degree of gray color inside these circles reflects higher node predictability.    
 
-## Depression
+## Individual item network
 
 <!-- Individual items -->
 
@@ -1763,12 +1773,12 @@ nvars_OASIS_crude <- ncol(networkVarsReducedEGA_OASIS_crude$reduced_data)
 groups_OASIS_crude <- structure(list(Alexithymia = c(1,2,3,4,5,6,7), 
                          Empathy = c(8,9,10,11,12), 
                          "Relationship satisfaction" = c(13),
-                         Depresssion = c(14,15,16)
+                         "Anxiety/Depression" = c(14,15,16)
                          ), 
                     Names = c("Alexithymia", 
                               "Empathy",
                               "Relationship satisfaction",
-                              "Depression"
+                              "Anxiety/Depression"
                               )
                     )
 
@@ -1799,7 +1809,7 @@ OASIS_crude_net_graph <- qgraph(
            pie = pred_obj_OASIS_crude$error[,2], # provide R2 as input
            pieColor = rep('#377EB8',nvars_OASIS_crude),
            edge.color = Network_mgmReduced_OASIS_crude$pairwise$edgecolor,
-           title = "Crude Network",
+           title = "Crude Network (Anxiety)",
            label.cex = 0.75,
            cut = 0,
     legend = FALSE, # should a legend be plotted?
@@ -2023,7 +2033,7 @@ groups_OASIS_adjusted <- structure(list(Alexithymia = c(1,2,3,4,5,6,7,8),
                          #Age = c(15),
                          #Gender = c(16),
                          #Education = c(17),
-                         Depresssion = c(18,19,20)
+                         "Anxiety/Depression" = c(18,19,20)
                          ), 
                     Names = c("Alexithymia", 
                               "Empathy",
@@ -2031,7 +2041,7 @@ groups_OASIS_adjusted <- structure(list(Alexithymia = c(1,2,3,4,5,6,7,8),
                               #"Age",
                               #"Gender",
                               #"Education",
-                              "Depression"
+                              "Anxiety/Depression"
                               )
                     )
 
@@ -2061,10 +2071,10 @@ OASIS_adjusted_net_graph <- qgraph(
            pie = pred_obj_OASIS_adjusted_merged_errors, # provide R2 as input
            pieColor = rep('#377EB8',nvars_OASIS_adjusted),
            edge.color = Network_mgmReduced_OASIS_adjusted$pairwise$edgecolor,
-           title = "Adjusted Network",
+           title = "Adjusted Network (Anxiety)",
            label.cex = 0.6,
            cut = 0,
-    legend = TRUE, # should a legend be plotted?
+    legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
     legend.cex = 0.5, # size of the legend
     vsize = 8,
@@ -2204,344 +2214,7 @@ plot(OASIS_adjusted_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, 
 
 ```
 
-```{r plottingTheTwoNetworksCrudeAdjustedItemsOASIS}
-# Open an SVG device
-svg("./Figues/OASIS/OASIS_crude_adjusted_net.svg", width = 7 * 1.9, height = 5)
-pdf("./Figues/OASIS/OASIS_crude_adjusted_net.pdf", width = 7 * 1.9, height = 5)
-
-# Set up the plotting area to have 1 row and 2 columns
-par(mfrow=c(1,2))
-
-# Plot the 'crude' network
-plot(OASIS_crude_net_graph)
-# Draw a dashed line on the extreme right of the first plot
-abline(v = max(par("usr")[1], par("usr")[2]), lty = 2)
-
-# Plot the 'adjusted' network
-plot(OASIS_adjusted_net_graph)
-# Draw a dashed line on the extreme left of the second plot
-abline(v = min(par("usr")[1], par("usr")[2]), lty = 2)
-
-# Reset the plotting area to default (optional)
-par(mfrow=c(1,1))
-
-# Close the SVG device
-dev.off()
-
-```
-
-The Figure \@ref(fig:my-figure2) depicts a network created from anxiety, relationship satisfaction, alexithymia and empathy items in crude and adjusted form. In the crude form, non of negative empathy facets were related with anxiety. A positive empathy facet was however indirectly linked with anxiety: higher degree of positive empathy (TEQ_CON_4) was related with higher relationship satisfaction (KMSS_1) which was than inversely linked with anxiety (OASIS_5). Interestingly, alexithymia did not have any direct link with anxiety. But there was indirect effect of alexithymia (PAQ_9) via positive empathy (TEQ_CON_4) and relationship satisfaction (KMSS_1) - see Figure \@ref(fig:my-figure2). In the ajusted effect however, this indirect effect was not significant (Figure \@ref(fig:my-figure2)). The highest node predictability was observed in alexythymia (PAQ_12) and the lowest in relationship satisfaction (KMSS_1) in crude as well as in the adjusted effect. 
-
-
-```{r my-figure2, echo=FALSE, fig.cap="(ref:my-figure2-caption)", fig.align="center", echo=FALSE}
-knitr::include_graphics("./Figues/OASIS/OASIS_crude_adjusted_net.pdf")
-```
-
-(ref:my-figure2-caption) represents represents ROC curve depicting ability of the ODSIS score to differentiate between clinical sample (Sample 2) and representative sample (Sample 1); ODSIS = Overall Depression Severity and Impairment Scale, ROC = Receiver Operating Characteristic Curve, black dots inside the figure denotes the ODSIS score.
-
-
 <!-- ODSIS -->
-
-```{r nwtworkODSISAdjustedEffect, message=FALSE, warning=FALSE, include=FALSE}
-# Initial variable selection and mutation
-networkVars_ODSIS_adjusted <- data_hs %>%
-  select(c(
-    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
-    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
-    "KMSS_1","KMSS_2","KMSS_3",
-    "Age",
-    "Gender",
-    "Education",
-    "ODSIS_1", "ODSIS_2", "ODSIS_3", "ODSIS_4", "ODSIS_5"
-           )) %>% 
-  mutate_all(~as.integer(.)) 
-
-
-# Selection of relevant vars 
-networkVarsReducedEGA_ODSIS_adjusted_preliminary <- networkVars_ODSIS_adjusted %>% 
-  EGAnet::UVA(., verbose = TRUE)
-
-networkVarsReducedEGA_ODSIS_adjusted_preliminary$reduced_data
-#-..--------------------------------------------------------------------------.
-# Initial variable selection and mutation - however item 5 was removed due to topological overlap with item 4. However, item five focus directly on social relationship more related with empathy than on: "How much has your depression affected your ability to perform at work, at school or at home?". Thus, item 4 was removed from df insted of item 5.
-
-networkVars_ODSIS_adjusted <- data_hs %>%
-  select(c(
-    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
-    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
-    "KMSS_1","KMSS_2","KMSS_3",
-    "Age",
-    "Gender",
-    "Education",
-    "ODSIS_1", "ODSIS_2", "ODSIS_3", "ODSIS_5"
-           )) %>% 
-  mutate_all(~as.integer(.)) 
-
-# Selection of relevant vars 
-networkVarsReducedEGA_ODSIS_adjusted <- networkVars_ODSIS_adjusted %>% 
-  EGAnet::UVA(., verbose = TRUE)
-
-networkVarsReducedEGA_ODSIS_adjusted$reduced_data
-
-# Network Estimation
-Network_mgmReduced_ODSIS_adjusted_function <- function(x, method, ...) {
-  method_function <- match.fun(method)
-  method_function(drop_na(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)) %>% as.matrix.data.frame(), 
-                               default = "mgm",
-                               nCores = 4,
-                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is written here in full
-                               type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
-                                        "g", "g", "g", "g","g",# TEQ
-                                        "g", # KMSS
-                                        "g", # Age
-                                        "c", # Gender
-                                        "c", # Education
-                                        "g", "g" # ODSIS - reduced 
-                                        ), 
-                               level = c("1", "1", "1", "1", "1", "1", "1", "1", # PAQ
-                                         "1", "1", "1", "1", "1", # TEQ
-                                         "1", # KMSS
-                                         "1", # Age
-                                         "2", # Gender 
-                                         "7", # Education
-                                         "1","1" # ODSIS
-                                         ), 
-                               checkPD = TRUE, # check whether matrix is positive definite
-                               verbose = TRUE,
-                               binarySign = FALSE,
-                               missing = "listwise",
-                               order = 2,                                  
-                               alphaSel = "EBIC",
-                               alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
-                               tuning = 0.5,
-                               stepwise= TRUE, # extensive model search (if GGM is selected)
-                               corMethod = "cor_auto",
-                               criterion = "EBIC",
-                               rule = "AND",
-                              # # These three parameters must be unchecked in MGM but checked in the estimateNetwork function
-                              # lambdaSel = "EBIC",
-                              # lambdaGam = 0.5,
-                              # k = 2,
-                               alphaGam = 1,
-                               scale = TRUE,
-                               saveModels = TRUE,
-                               ...,
-                               )
-}
-
-# Estimating network using MGM package
-Network_mgmReduced_ODSIS_adjusted <- Network_mgmReduced_ODSIS_adjusted_function(method = "mgm", lambdaSel = "EBIC", lambdaGam = 0.5, k = 2)
-
-# Calculating R2a
-pred_obj_ODSIS_adjusted  <- predict(Network_mgmReduced_ODSIS_adjusted, drop_na(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)) 
-                                 %>% as.matrix.data.frame(),
-                                 errorCon = c("R2"))
-
-pred_obj_ODSIS_adjusted_merged_errors <- coalesce(pred_obj_ODSIS_adjusted$errors$R2,
-                                                  pred_obj_ODSIS_adjusted$errors$nCC) # normalized correct classification; estimation and reporting of the just correct classification is problematic: https://doi.org/10.3758/s13428-017-0910-x
-
-# This function makes 0 any value that is negative - negative values can not be plotted and accuracy can not be mathematically negative anyway (seems to me)
-pred_obj_ODSIS_adjusted_merged_errors <- ifelse(
-  pred_obj_ODSIS_adjusted_merged_errors < 0,0,pred_obj_ODSIS_adjusted_merged_errors)
-#..........................................................................................
-# https://psych-networks.com/two-new-papers-determine-predictability-symptom-networks/ 
-
-nvars_ODSIS_adjusted <- ncol(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)
-
-groups_ODSIS_adjusted <- structure(list(Alexithymia = c(1,2,3,4,5,6,7,8), 
-                         Empathy = c(9,10,11,12,13), 
-                         "Relationship satisfaction" = c(14),
-                         #Age = c(15),
-                         #Gender = c(16),
-                         #Education = c(17),
-                         Depresssion = c(18,19)
-                         ), 
-                    Names = c("Alexithymia", 
-                              "Empathy",
-                              "Relationship satisfaction",
-                              #"Age",
-                              #"Gender",
-                              #"Education",
-                              "Depression"
-                              )
-                    )
-
-# Selecting variables used in the network 
-selected_vars_ODSIS_adjusted <- data_hs %>% 
-    select(names(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)))
-
-# Extracting variable labels and names from variables included in the network
-labels_ODSIS_adjusted <- sapply(selected_vars_ODSIS_adjusted, function(x) label(x))
-
-# Selecting only variable labels from vars included in the network
-labels_clean_ODSIS_adjusted <- capture.output(cat(labels_ODSIS_adjusted, sep = "\n"))
-
-# Pasting variable names behind their label
-labels_items_ODSIS_adjusted <-  labels_ODSIS_adjusted %>% 
-  as_tibble(rownames = "Items") %>% 
-  mutate(value = paste0(value, "(",Items,")")) %>%
-  select(value)
-
-# Grapth estimations
-ODSIS_adjusted_net_graph <- qgraph(
-           Network_mgmReduced_ODSIS_adjusted$pairwise$wadj,
-           layout = "spring",
-           labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)), 
-           DoNotPlot = TRUE,
-           groups = groups_ODSIS_adjusted,
-           pie = pred_obj_ODSIS_adjusted_merged_errors, # provide R2 as input
-           pieColor = rep('#377EB8',nvars_ODSIS_adjusted),
-           edge.color = Network_mgmReduced_ODSIS_adjusted$pairwise$edgecolor,
-           title = "Adjusted Network",
-           label.cex = 0.6,
-           cut = 0,
-    legend = TRUE, # should a legend be plotted?
-    label.scale = TRUE,
-    legend.cex = 0.5, # size of the legend
-    vsize = 8,
-    palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
-    
-    # Make edges rounded
-    curveAll = TRUE
-    
-    # Edge weights print argument
-    #edge.labels = TRUE
-    
-    # Node labels arguments..........................................................
-    # legend.mode = 'style2', # default is 'style1', different way to show legend
-    #nodeNames = labels_clean_ODSIS_adjusted
-       )
-
-plot(ODSIS_adjusted_net_graph)
-
-# # Set up the plotting area to have 1 row and 2 columns
-# par(mfrow=c(1,2))
-# 
-# # Plot the 'adjusted' network
-# plot(e_ODSIS_adjusted)
-# 
-# # Plot the 'adjusted' network
-# plot(ODSIS_adjusted_net_graph)
-# 
-# # Reset the plotting area to default (optional)
-# par(mfrow=c(1,1))
-
-#################################################################################################################.
-#################################################################################################################.
-#################################################################################################################.
-#################################################################################################################.
-#                                          Bootstrapping
-#################################################################################################################.
-#################################################################################################################.
-#################################################################################################################.
-#################################################################################################################.
-
-# "without knowing
-# the accuracy of the network structure and the stability
-# of the centrality estimates, we cannot conclude whether
-# the differences of centrality estimates are interpretable or
-# not." (Epskamp at all., 2018)
-
-# Estimating network using bootnet package
-estimatenetwork_ODSIS_adjusted_boot <- Network_mgmReduced_ODSIS_adjusted_function(method = "estimateNetwork")
-
-# Bootstrapping routine
-if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")) {
-  print("Bootstrapped results in ODSIS_adjusted_boot_df_non_para.Rds does not exist. Performing bootsrapping....")
-  ODSIS_adjusted_boot_df_non_para <- bootnet::bootnet(estimatenetwork_ODSIS_adjusted_boot, 
-                                                   stepwise = TRUE,
-                                                   nBoots=2500,
-                                                   nCores =7,
-                                                   statistics="all",
-                                                   type = 'nonparametric'
-                                                   )
-  saveRDS(ODSIS_adjusted_boot_df_non_para,
-          "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")
-} else {
-  print("ODSIS_adjusted_boot_df_non_para.Rds exists, reading....")
-  ODSIS_adjusted_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")
-}
-
-
-# Creating a table with edge statistic and predictability
-ODSIS_adjusted_edge_weight_predictability_tab <- small_boot_table(bootnet_output = ODSIS_adjusted_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_ODSIS_adjusted) 
-
-
-
-#################################################################################################################.
-# Edge weights bootstrap results
-#################################################################################################################.
-# Plot bootstrapped CI around the estimated edge-weights
-plot(
-  ODSIS_adjusted_boot_df_non_para,
-  #labels = FALSE, 
-  order = "sample"
-  ) # Plot suggest that the majority of the non-zero edge weights seems to be relatively stable after bootstrapping 
-
-# Print just summary stats
-print(ODSIS_adjusted_boot_df_non_para)
-
-# Printing mode detailed numeric results
-summary(ODSIS_adjusted_boot_df_non_para)
-
-#################################################################################################################.
-# Stability of centrality indices using case-dropping bootstrap
-#################################################################################################################.
-# Bootstrapping routine
-if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")) {
-  print("Bootstrapped results in ODSIS_adjusted_boot_df_case.Rds does not exist. Performing bootsrapping....")
-  ODSIS_adjusted_boot_df_case <-  bootnet::bootnet(estimatenetwork_ODSIS_adjusted_boot,
-                                             stepwise = TRUE,
-                                             type = "case", 
-                                             nBoots=2500,
-                                             nCores =7,
-                                             statistics="all"
-                                             #communities=groups_ODSIS_adjusted
-                                             )
-  saveRDS(ODSIS_adjusted_boot_df_case,
-          "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")
-} else {
-  print("ODSIS_adjusted_boot_df_case.Rds exists, reading....")
-  ODSIS_adjusted_boot_df_case <-  readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")
-}
-
-
-# Examining whether correlation between centrality estimated in original sample and correlation in propped samples is ideally 0.7 or at least 0.5.
-# "The idea is: if we can drop a lot of cases from our original sample and still preserve a high correlation between centrality indices, we have a pretty solid notion that these nodes are not being influenced by sample characteristics (i.e., they’re probably stable in our population)." (https://reisrgabriel.com/blog/2021-09-27-bootnet/)
-
-######################################################################x
-# Centrality stability
-######################################################################x
-# Centrality stability plot
-plot(ODSIS_adjusted_boot_df_case,"all") # Plot suggest that strength is very stable while other centrality indices are problematic
-
-corStability(ODSIS_adjusted_boot_df_case) # Expected influence and strength are above 0.75 but all "bridges" centrality measures are unstable. Thus, Expected influence and strength seems to be stable.
-#####################################################################.
-
-# Centrality plot of ExpectedInfluence
-centralityPlot(
-  include = "ExpectedInfluence",
-  estimatenetwork_ODSIS_adjusted_boot,
-  labels=labels_items_ODSIS_adjusted$value) # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
-
-#################################################################################################################.
-# Differences in edge weights and strength
-#################################################################################################################.
-
-#........................................................
-# Testing differences between nodes in centrality
-#........................................................
-plot(ODSIS_adjusted_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, PAQ 12 is statistically different to majority of remaining nodes in terms of expected influence centrality
-
-#........................................................
-# Testing differences between edges - not the primary aim of this study, thus this code was commented
-#........................................................
-# plot(OASIS_adjusted_boot_df_non_para, plot = "interval", split0 = TRUE, order="sample", labels=TRUE)
-# plot(ODSIS_adjusted_boot_df_non_para, "edge", plot = "difference",
-# onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
-
-```
 
 ```{r nwtworkODSISCrudeEffect, message=FALSE, warning=FALSE, include=FALSE}
 # Initial variable selection and mutation
@@ -2634,12 +2307,12 @@ nvars_ODSIS_crude <- ncol(networkVarsReducedEGA_ODSIS_crude$reduced_data)
 groups_ODSIS_crude <- structure(list(Alexithymia = c(1,2,3,4,5,6,7), 
                          Empathy = c(8,9,10,11,12), 
                          "Relationship satisfaction" = c(13),
-                         Depresssion = c(14,15)
+                         "Anxiety/Depression" = c(14,15)
                          ), 
                     Names = c("Alexithymia", 
                               "Empathy",
                               "Relationship satisfaction",
-                              "Depression"
+                              "Anxiety/Depression"
                               )
                     )
 
@@ -2662,7 +2335,7 @@ labels_items_ODSIS_crude <-  labels_ODSIS_crude %>%
 # Grapth estimations
 ODSIS_crude_net_graph <- qgraph(
            Network_mgmReduced_ODSIS_crude$pairwise$wadj,
-           layout = "spring",
+           layout = head(OASIS_crude_net_graph$layout.orig, -1), # the same layout but without one node
            labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS_crude$reduced_data)), 
            DoNotPlot = TRUE,
            groups = groups_ODSIS_crude,
@@ -2670,7 +2343,7 @@ ODSIS_crude_net_graph <- qgraph(
            pie = pred_obj_ODSIS_crude$error[,2], # provide R2 as input
            pieColor = rep('#377EB8',nvars_ODSIS_crude),
            edge.color = Network_mgmReduced_ODSIS_crude$pairwise$edgecolor,
-           title = "Crude Network",
+           title = "Crude Network (Depression)",
            label.cex = 0.75,
            cut = 0,
     legend = TRUE, # should a legend be plotted?
@@ -2790,7 +2463,7 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
 # Centrality stability
 ######################################################################x
 # Centrality stability plot
-plot(ODSIS_crude_boot_df_case,"all") # Plot suggest that strength is very stable while other centrality indices are problematic
+plot(ODSIS_crude_boot_df_case,"ExpectedInfluence") # Plot suggest that strength is very stable while other centrality indices are problematic
 
 corStability(ODSIS_crude_boot_df_case) # Expected influence and strength are above 0.75 but all "bridges" centrality measures are unstable. Thus, Expected influence and strength seems to be stable.
 #####################################################################.
@@ -2815,6 +2488,305 @@ plot(ODSIS_crude_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, PAQ
 #........................................................
 # plot(OASIS_adjusted_boot_df_non_para, plot = "interval", split0 = TRUE, order="sample", labels=TRUE)
 # plot(ODSIS_crude_boot_df_non_para, "edge", plot = "difference",
+# onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
+
+```
+
+```{r nwtworkODSISAdjustedEffect, message=FALSE, warning=FALSE, include=FALSE}
+# Initial variable selection and mutation
+networkVars_ODSIS_adjusted <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "Age",
+    "Gender",
+    "Education",
+    "ODSIS_1", "ODSIS_2", "ODSIS_3", "ODSIS_4", "ODSIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+
+# Selection of relevant vars 
+networkVarsReducedEGA_ODSIS_adjusted_preliminary <- networkVars_ODSIS_adjusted %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+networkVarsReducedEGA_ODSIS_adjusted_preliminary$reduced_data
+#-..--------------------------------------------------------------------------.
+# Initial variable selection and mutation - however item 5 was removed due to topological overlap with item 4. However, item five focus directly on social relationship more related with empathy than on: "How much has your depression affected your ability to perform at work, at school or at home?". Thus, item 4 was removed from df insted of item 5.
+
+networkVars_ODSIS_adjusted <- data_hs %>%
+  select(c(
+    "PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24",
+    "TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14",
+    "KMSS_1","KMSS_2","KMSS_3",
+    "Age",
+    "Gender",
+    "Education",
+    "ODSIS_1", "ODSIS_2", "ODSIS_3", "ODSIS_5"
+           )) %>% 
+  mutate_all(~as.integer(.)) 
+
+# Selection of relevant vars 
+networkVarsReducedEGA_ODSIS_adjusted <- networkVars_ODSIS_adjusted %>% 
+  EGAnet::UVA(., verbose = TRUE)
+
+networkVarsReducedEGA_ODSIS_adjusted$reduced_data
+
+# Network Estimation
+Network_mgmReduced_ODSIS_adjusted_function <- function(x, method, ...) {
+  method_function <- match.fun(method)
+  method_function(drop_na(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)) %>% as.matrix.data.frame(), 
+                               default = "mgm",
+                               nCores = 4,
+                               # type and level argument can be empty and bootnet will set this up automatically but for clarity, it is written here in full
+                               type = c("g", "g", "g", "g","g", "g", "g", "g", # PAQ
+                                        "g", "g", "g", "g","g",# TEQ
+                                        "g", # KMSS
+                                        "g", # Age
+                                        "c", # Gender
+                                        "c", # Education
+                                        "g", "g" # ODSIS - reduced 
+                                        ), 
+                               level = c("1", "1", "1", "1", "1", "1", "1", "1", # PAQ
+                                         "1", "1", "1", "1", "1", # TEQ
+                                         "1", # KMSS
+                                         "1", # Age
+                                         "2", # Gender 
+                                         "7", # Education
+                                         "1","1" # ODSIS
+                                         ), 
+                               checkPD = TRUE, # check whether matrix is positive definite
+                               verbose = TRUE,
+                               binarySign = FALSE,
+                               missing = "listwise",
+                               order = 2,                                  
+                               alphaSel = "EBIC",
+                               alphaSeq = "1", # 0 = L2-penalty (Ridge regression).
+                               tuning = 0.5,
+                               stepwise= TRUE, # extensive model search (if GGM is selected)
+                               corMethod = "cor_auto",
+                               criterion = "EBIC",
+                               rule = "AND",
+                              # # These three parameters must be unchecked in MGM but checked in the estimateNetwork function
+                              # lambdaSel = "EBIC",
+                              # lambdaGam = 0.5,
+                              # k = 2,
+                               alphaGam = 1,
+                               scale = TRUE,
+                               saveModels = TRUE,
+                               ...,
+                               )
+}
+
+# Estimating network using MGM package
+Network_mgmReduced_ODSIS_adjusted <- Network_mgmReduced_ODSIS_adjusted_function(method = "mgm", lambdaSel = "EBIC", lambdaGam = 0.5, k = 2)
+
+# Calculating R2a
+pred_obj_ODSIS_adjusted  <- predict(Network_mgmReduced_ODSIS_adjusted, drop_na(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)) 
+                                 %>% as.matrix.data.frame(),
+                                 errorCon = c("R2"))
+
+pred_obj_ODSIS_adjusted_merged_errors <- coalesce(pred_obj_ODSIS_adjusted$errors$R2,
+                                                  pred_obj_ODSIS_adjusted$errors$nCC) # normalized correct classification; estimation and reporting of the just correct classification is problematic: https://doi.org/10.3758/s13428-017-0910-x
+
+# This function makes 0 any value that is negative - negative values can not be plotted and accuracy can not be mathematically negative anyway (seems to me)
+pred_obj_ODSIS_adjusted_merged_errors <- ifelse(
+  pred_obj_ODSIS_adjusted_merged_errors < 0,0,pred_obj_ODSIS_adjusted_merged_errors)
+#..........................................................................................
+# https://psych-networks.com/two-new-papers-determine-predictability-symptom-networks/ 
+
+nvars_ODSIS_adjusted <- ncol(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)
+
+groups_ODSIS_adjusted <- structure(list(Alexithymia = c(1,2,3,4,5,6,7,8), 
+                         Empathy = c(9,10,11,12,13), 
+                         "Relationship satisfaction" = c(14),
+                         #Age = c(15),
+                         #Gender = c(16),
+                         #Education = c(17),
+                         "Anxiety/Depression" = c(18,19)
+                         ), 
+                    Names = c("Alexithymia", 
+                              "Empathy",
+                              "Relationship satisfaction",
+                              #"Age",
+                              #"Gender",
+                              #"Education",
+                              "Anxiety/Depression"
+                              )
+                    )
+
+# Selecting variables used in the network 
+selected_vars_ODSIS_adjusted <- data_hs %>% 
+    select(names(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)))
+
+# Extracting variable labels and names from variables included in the network
+labels_ODSIS_adjusted <- sapply(selected_vars_ODSIS_adjusted, function(x) label(x))
+
+# Selecting only variable labels from vars included in the network
+labels_clean_ODSIS_adjusted <- capture.output(cat(labels_ODSIS_adjusted, sep = "\n"))
+
+# Pasting variable names behind their label
+labels_items_ODSIS_adjusted <-  labels_ODSIS_adjusted %>% 
+  as_tibble(rownames = "Items") %>% 
+  mutate(value = paste0(value, "(",Items,")")) %>%
+  select(value)
+
+# Grapth estimations
+ODSIS_adjusted_net_graph <- qgraph(
+           Network_mgmReduced_ODSIS_adjusted$pairwise$wadj,
+           layout = head(OASIS_adjusted_net_graph$layout.orig, -1),
+           labels = colnames(as_tibble(networkVarsReducedEGA_ODSIS_adjusted$reduced_data)), 
+           DoNotPlot = TRUE,
+           groups = groups_ODSIS_adjusted,
+           pie = pred_obj_ODSIS_adjusted_merged_errors, # provide R2 as input
+           pieColor = rep('#377EB8',nvars_ODSIS_adjusted),
+           edge.color = Network_mgmReduced_ODSIS_adjusted$pairwise$edgecolor,
+           title = "Adjusted Network (Depression)",
+           label.cex = 0.6,
+           cut = 0,
+    legend = FALSE, # should a legend be plotted?
+    label.scale = TRUE,
+    legend.cex = 0.5, # size of the legend
+    vsize = 8,
+    palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
+    
+    # Make edges rounded
+    curveAll = TRUE
+    
+    # Edge weights print argument
+    #edge.labels = TRUE
+    
+    # Node labels arguments..........................................................
+    # legend.mode = 'style2', # default is 'style1', different way to show legend
+    #nodeNames = labels_clean_ODSIS_adjusted
+       )
+
+plot(ODSIS_adjusted_net_graph)
+
+# # Set up the plotting area to have 1 row and 2 columns
+# par(mfrow=c(1,2))
+# 
+# # Plot the 'adjusted' network
+# plot(e_ODSIS_adjusted)
+# 
+# # Plot the 'adjusted' network
+# plot(ODSIS_adjusted_net_graph)
+# 
+# # Reset the plotting area to default (optional)
+# par(mfrow=c(1,1))
+
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#                                          Bootstrapping
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+#################################################################################################################.
+
+# "without knowing
+# the accuracy of the network structure and the stability
+# of the centrality estimates, we cannot conclude whether
+# the differences of centrality estimates are interpretable or
+# not." (Epskamp at all., 2018)
+
+# Estimating network using bootnet package
+estimatenetwork_ODSIS_adjusted_boot <- Network_mgmReduced_ODSIS_adjusted_function(method = "estimateNetwork")
+
+# Bootstrapping routine
+if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")) {
+  print("Bootstrapped results in ODSIS_adjusted_boot_df_non_para.Rds does not exist. Performing bootsrapping....")
+  ODSIS_adjusted_boot_df_non_para <- bootnet::bootnet(estimatenetwork_ODSIS_adjusted_boot, 
+                                                   stepwise = TRUE,
+                                                   nBoots=2500,
+                                                   nCores =7,
+                                                   statistics="all",
+                                                   type = 'nonparametric'
+                                                   )
+  saveRDS(ODSIS_adjusted_boot_df_non_para,
+          "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")
+} else {
+  print("ODSIS_adjusted_boot_df_non_para.Rds exists, reading....")
+  ODSIS_adjusted_boot_df_non_para <- readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_non_para.Rds")
+}
+
+
+# Creating a table with edge statistic and predictability
+ODSIS_adjusted_edge_weight_predictability_tab <- small_boot_table(bootnet_output = ODSIS_adjusted_boot_df_non_para, 
+                                                    predict_function_output = pred_obj_ODSIS_adjusted) 
+
+#################################################################################################################.
+# Edge weights bootstrap results
+#################################################################################################################.
+# Plot bootstrapped CI around the estimated edge-weights
+plot(
+  ODSIS_adjusted_boot_df_non_para,
+  #labels = FALSE, 
+  order = "sample"
+  ) # Plot suggest that the majority of the non-zero edge weights seems to be relatively stable after bootstrapping 
+
+# Print just summary stats
+print(ODSIS_adjusted_boot_df_non_para)
+
+# Printing mode detailed numeric results
+summary(ODSIS_adjusted_boot_df_non_para)
+
+#################################################################################################################.
+# Stability of centrality indices using case-dropping bootstrap
+#################################################################################################################.
+# Bootstrapping routine
+if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")) {
+  print("Bootstrapped results in ODSIS_adjusted_boot_df_case.Rds does not exist. Performing bootsrapping....")
+  ODSIS_adjusted_boot_df_case <-  bootnet::bootnet(estimatenetwork_ODSIS_adjusted_boot,
+                                             stepwise = TRUE,
+                                             type = "case", 
+                                             nBoots=2500,
+                                             nCores =7,
+                                             statistics="all"
+                                             #communities=groups_ODSIS_adjusted
+                                             )
+  saveRDS(ODSIS_adjusted_boot_df_case,
+          "~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")
+} else {
+  print("ODSIS_adjusted_boot_df_case.Rds exists, reading....")
+  ODSIS_adjusted_boot_df_case <-  readRDS("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSIS_adjusted_boot_df_case.Rds")
+}
+
+
+# Examining whether correlation between centrality estimated in original sample and correlation in propped samples is ideally 0.7 or at least 0.5.
+# "The idea is: if we can drop a lot of cases from our original sample and still preserve a high correlation between centrality indices, we have a pretty solid notion that these nodes are not being influenced by sample characteristics (i.e., they’re probably stable in our population)." (https://reisrgabriel.com/blog/2021-09-27-bootnet/)
+
+######################################################################x
+# Centrality stability
+######################################################################x
+# Centrality stability plot
+plot(ODSIS_adjusted_boot_df_case,"all") # Plot suggest that strength is very stable while other centrality indices are problematic
+
+corStability(ODSIS_adjusted_boot_df_case) # Expected influence and strength are above 0.75 but all "bridges" centrality measures are unstable. Thus, Expected influence and strength seems to be stable.
+#####################################################################.
+
+# Centrality plot of ExpectedInfluence
+centralityPlot(
+  include = "ExpectedInfluence",
+  estimatenetwork_ODSIS_adjusted_boot,
+  labels=labels_items_ODSIS_adjusted$value) # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
+
+#################################################################################################################.
+# Differences in edge weights and strength
+#################################################################################################################.
+
+#........................................................
+# Testing differences between nodes in centrality
+#........................................................
+plot(ODSIS_adjusted_boot_df_non_para, "ExpectedInfluence", "difference") # Yea, PAQ 12 is statistically different to majority of remaining nodes in terms of expected influence centrality
+
+#........................................................
+# Testing differences between edges - not the primary aim of this study, thus this code was commented
+#........................................................
+# plot(OASIS_adjusted_boot_df_non_para, plot = "interval", split0 = TRUE, order="sample", labels=TRUE)
+# plot(ODSIS_adjusted_boot_df_non_para, "edge", plot = "difference",
 # onlyNonZero = TRUE, order = "sample") # Black cells indicates statistically significant difference - but not corrected!!!
 
 ```
@@ -2846,6 +2818,94 @@ flextable::save_as_docx(list_of_boot_tab_flextab[[tab]], path = paste0("~/Supple
 }
 
 ```
+
+```{r plottingTheTwoNetworksCrudeAdjustedItemsODSIS}
+# Open an SVG device
+# svg("./Figures/ODSIS/ODSIS_crude_adjusted_total_net.svg", width = 7 * 1.9, height = 5)
+# pdf("./Figures/ODSIS/ODSIS_crude_adjusted_total_net.pdf", width = 7 * 1.9, height = 5)
+# 
+# # Set up the plotting area to have 1 row and 2 columns
+# par(mfrow=c(1,2))
+# 
+# # Plot the 'crude' network
+# plot(ODSIS_crude_total_net_graph)
+# # Draw a dashed line on the extreme right of the first plot
+# abline(v = max(par("usr")[1], par("usr")[2]), lty = 2)
+# 
+# # Plot the 'adjusted' network
+# plot(ODSIS_adjusted_total_net_graph)
+# # Draw a dashed line on the extreme left of the second plot
+# abline(v = min(par("usr")[1], par("usr")[2]), lty = 2)
+# 
+# # Reset the plotting area to default (optional)
+# par(mfrow=c(1,1))
+# 
+# # Close the SVG device
+# dev.off()
+
+#....................................................................................................
+# this code in R generates one row of plots of two columns, edit this code so it will create a 2x2 table of figure columns duplicate the figures objects in the code:
+
+# Define a list of functions to open each device with specified dimensions
+open_devices <- list(
+  svg_device = function() {
+    # Open an SVG device with adjusted dimensions for 2x2 layout
+    svg("./Figures/items_network.svg", width = 14, height = 10)
+  },
+  pdf_device = function() {
+    # Open a PDF device with adjusted dimensions for 2x2 layout
+    pdf("./Figures/items_network.pdf", width = 14, height = 10)
+  }
+)
+
+# Function to plot the graphs
+plot_graphs <- function() {
+  # Set up the plotting area to have 2 rows and 2 columns
+  par(mfrow=c(2,2))
+  
+  # Plot the 'crude' network (first instance)
+  plot(OASIS_crude_net_graph)
+  # No additional dashed lines necessary here for division
+  
+  # Plot the 'crude' network (second instance, duplicated)
+  plot(ODSIS_crude_net_graph)
+  # No additional dashed lines necessary here for division
+  
+  # Plot the 'adjusted' network (first instance)
+  plot(OASIS_adjusted_net_graph)
+  # Again, no additional dashed lines necessary here for division
+  
+  # Plot the 'adjusted' network (second instance, duplicated)
+  plot(ODSIS_adjusted_net_graph)
+  # No additional dashed lines necessary here for division
+  
+  # Reset the plotting parameters to overlay a single horizontal dashed line across the figure
+  par(mfrow=c(1,1), new=TRUE, mar=c(0, 0, 0, 0))
+  # Overlay a plot that covers the entire area of the figure without axes, labels, or margins
+  plot(0, type="n", xlim=c(0, 1), ylim=c(0, 1), xaxt='n', yaxt='n', ann=FALSE)
+  # Draw a single horizontal dashed line across the middle of the figure
+  abline(h=0.5, lty=2)
+}
+
+# Loop through each device opening function, plot, and then close the device
+for(device_func in open_devices) {
+  device_func() # Open device
+  plot_graphs() # Execute plotting commands
+  dev.off() # Close the device, saving the file
+}
+
+
+```
+
+The Figure \@ref(fig:my-figure2) depicts a network created from anxiety, relationship satisfaction, alexithymia and empathy items in crude and adjusted form. In the crude form, non of negative empathy facets were related with anxiety. A positive empathy facet was however indirectly linked with anxiety: higher degree of positive empathy (TEQ_CON_4) was related with higher relationship satisfaction (KMSS_1) which was than inversely linked with anxiety (OASIS_5). Interestingly, alexithymia did not have any direct link with anxiety. But there was indirect effect of alexithymia (PAQ_9) via positive empathy (TEQ_CON_4) and relationship satisfaction (KMSS_1) - see Figure \@ref(fig:my-figure2). In the ajusted effect however, this indirect effect was not significant (Figure \@ref(fig:my-figure2)). The highest node predictability was observed in alexythymia (PAQ_12) and the lowest in relationship satisfaction (KMSS_1) in crude as well as in the adjusted effect. 
+
+```{r my-figure2, echo=FALSE, fig.cap="(ref:my-figure2-caption)", fig.align="center", echo=FALSE}
+knitr::include_graphics("./Figures/items_network.svg")
+```
+
+(ref:my-figure2-caption) represents represents ROC curve depicting ability of the ODSIS score to differentiate between clinical sample (Sample 2) and representative sample (Sample 1); ODSIS = Overall Depression Severity and Impairment Scale, ROC = Receiver Operating Characteristic Curve, black dots inside the figure denotes the ODSIS score.
+
+
 
 $$
 \text{EBIC} = -2 \text{LL}(\hat{\theta}) + J \log(n) + 2\gamma J \log(p - 1)

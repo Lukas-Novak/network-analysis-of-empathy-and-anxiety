@@ -1,5 +1,11 @@
 # Readme
 
+## To do
+- zkontrolovat hodnoty predictability v textu
+- expected influence pokud budou stabilní parametry (v tom případě vygenerovat i checkovací grafy a csc coef report)
+- přejmenovat neurčié názvy objektů na items/total
+- opravit text pod popiskem grafu aby se to dobře zrenderovalo
+
 ## Article story
 - Why are anxiety disorders important to reserach (2 paragraphs)
    - anxiety is strongly linked with many psychological characteristics one of them is empathy
