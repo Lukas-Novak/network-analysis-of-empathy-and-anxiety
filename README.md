@@ -1,10 +1,10 @@
 # Readme
 
 ## To do
-- zkontrolovat hodnoty predictability v textu
+- opravit text pod posledním grafem
+- vygenerovat nové ploty
 - expected influence pokud budou stabilní parametry (v tom případě vygenerovat i checkovací grafy a csc coef report)
 - přejmenovat neurčié názvy objektů na items/total
-- opravit text pod popiskem grafu aby se to dobře zrenderovalo
 
 ## Article story
 - Why are anxiety disorders important to reserach (2 paragraphs)
