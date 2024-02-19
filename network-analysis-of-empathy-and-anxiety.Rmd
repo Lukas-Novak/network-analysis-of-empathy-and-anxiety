@@ -2058,7 +2058,7 @@ labels_clean_OASIS_adjusted <- capture.output(cat(labels_OASIS_adjusted, sep = "
 # Pasting variable names behind their label
 labels_items_OASIS_adjusted <-  labels_OASIS_adjusted %>% 
   as_tibble(rownames = "Items") %>% 
-  mutate(value = paste0(value, "(",Items,")")) %>%
+  mutate(value = paste0(value, " (", Items, ")")) %>%
   select(value)
 
 # Grapth estimations
@@ -2205,12 +2205,12 @@ corStability(OASIS_adjusted_boot_df_case) # Expected influence and strength are 
 
 # Centrality plot of ExpectedInfluence
 # Open PDF device
-svg("~/Figures/ExpectedInfluence_plot_OASIS_adjusted.svg")
+svg("~/Figures/ExpectedInfluence_plot_OASIS_adjusted.svg", width = 7 * 1.5, height = 5)
 centralityPlot(
-  include = "ExpectedInfluence",
+ include = c("Strength", "ExpectedInfluence"),
   estimatenetwork_OASIS_adjusted_boot,
   labels=labels_items_OASIS_adjusted$value) + 
-  ggtitle("Expected Influence plot") # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
+  ggtitle("Strength and Expected Influence plot") # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
 # Close the PDF device to save the plot
 dev.off()
 
