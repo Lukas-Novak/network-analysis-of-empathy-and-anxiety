@@ -2962,7 +2962,7 @@ knitr::include_graphics("./Figures/items_network.svg")
 knitr::include_graphics("./Figures/items_network.svg")
 ```
 
-(ref:my-figure3-caption) represents crude and adjusted network of empathy, alexithymia, relationship satisfaction and depression items. Thicker edges represents stronger associations while thin edges reflects weak associations. Red edges reflects negative associations, blue positive associations and gray unvalenced significant associations. Rings around the circles refers to node predictability. Higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
+(ref:my-figure3-caption) (ref:my-figure3-caption) represents expected influence of nodes in the network. The x-axis represents expected influence quantified in Z-scores, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
 
 $$
 \text{EBIC} = -2 \text{LL}(\hat{\theta}) + J \log(n) + 2\gamma J \log(p - 1)
