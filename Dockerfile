@@ -107,6 +107,8 @@ RUN apt-get update && apt-get install -y sudo \
     libreadline-dev \
     # libreadline-dev: Development files for the readline library
     # Required for compiling applications that use readline for line-editing and history capabilities
+    libglpk-dev \
+    # libglpk necessary for installation of the igraph package in R - necessary for compiling parts of this R package
     git \
     # git: Distributed version control system
     tk-dev \
