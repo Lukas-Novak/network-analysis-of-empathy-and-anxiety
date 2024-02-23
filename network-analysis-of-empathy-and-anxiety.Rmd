@@ -53,6 +53,10 @@ editor_options:
 
 The processing pipeline is depicted in the README file
 
+```{r}
+renv::restore(prompt = FALSE)
+```
+
 ```{r setup, message=FALSE, warning=FALSE}
 set.seed(64125465)
 knitr::opts_chunk$set(cache.extra = knitr::rand_seed, message=FALSE, warning=FALSE)

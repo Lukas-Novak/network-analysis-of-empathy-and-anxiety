@@ -1750,36 +1750,6 @@
       "Repository": "CRAN",
       "Hash": "5564500e25cffad9e22244ced1379887"
     },
-          "psychtoolbox": {
-      "Package": "psychtoolbox",
-      "Version": "0.0.1",
-      "Source": "./renv/cellar/psychtoolbox_0.0.1.tar.gz",
-      "Requirements": [
-        "R",
-        "broom",
-        "car",
-        "coin",
-        "docxtractr",
-        "dplyr",
-    "equaltestMI",
-    "expss",
-    "foreign",
-    "insight",
-    "janitor",
-    "lavaan",
-    "magrittr",
-    "purrr",
-    "reshape2",
-    "rmarkdown",
-    "rstatix",
-    "stats",
-    "stringr",
-    "tidyr",
-    "tidyselect",
-    "vctrs"
-  ],
-  "Hash": "6d138365401571278ceb7bf8dee3c328"
-    },
     "rvest": {
       "Package": "rvest",
       "Version": "1.0.3",
