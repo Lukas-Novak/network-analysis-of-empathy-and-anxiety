@@ -14,7 +14,7 @@ services:
       - ./.Rprofile:/home/rstudio/.Rprofile
       - ./.Supplementary_materials:/home/rstudio/Supplementary_materials
       - ./.README.md:/home/rstudio/.README.md
-      # Python and conda related things 
+      # git Python and conda related things 
       - ./environment.yml:/home/rstudio/environment.yml
       # - ./.pyenv/:/home/rstudio/.pyenv/
       - ./.local/share/:/home/rstudio/.local/share/
