@@ -481,6 +481,53 @@ soc_dem_tab <- psychtoolbox::mult.g.comp(
  
 ```
 
+```{r write correlation table, include=FALSE}
+d=variab.cor.data.clin.to.apa %>% 
+  as_tibble(rownames = NA) %>% 
+  rownames_to_column() %>% 
+  rename(variables = rowname) %>% 
+  flextable::flextable() %>% 
+  flextable::footnote(i = 1, j = 1:5,
+                      value = flextable::as_paragraph(( c("ODSIS = Overall Anxiety Severity and Impairment Scale, RSES = Rosenberg Self Esteem Scale, BFI_N = Big Five Inventory - Neuroticism subscale, BFI_A = Big Five Inventory - Agreeableness subscale, BFI_O = Big Five Inventory - Openness subscale, PSS_10 = Perceived Stress Scale, SWLS = Satisfaction With Life Scale, GSES = Guilt and Shame Experience Scale, CORE_OM_WB = Clinical Outcomes in Routine Evaluation - Well-being subscale, CORE_OM_FUNC = Clinical Outcomes in Routine Evaluation - Functioning subscale, CORE_OM_prob_symp = Clinical Outcomes in Routine Evaluation - Problems and Symptoms subscale, SCS = Self-Compassion Scale, PHQ_15 = Patient Health Questionnaire Somatic Symptom Severity Scale, GAD_7 = Generalized Anxiety Disorder Questionnaire, PHQ_9 = Patient Health Questionnaire"))),
+                      ref_symbols = "") %>%
+  flextable::set_caption(c("Correlation table between ODSIS and other variables used in the study")) %>% 
+  flextable::width(width = 1.5) %>% 
+  flextable::font(fontname = "Times New Roman", part = "all") %>% 
+  flextable::width(j=1, width=4) %>% 
+  apa_theme()
+  
+  # setting page parameters
+# sect_properties <- prop_section(
+#   page_size = page_size(orient = "landscape",
+#     width = 18, height = 15),
+#   type = "continuous",
+#   page_margins = page_mar())
+# 
+# ftab <- set_table_properties(d, layout = "autofit", width = 0.02) 
+
+# save to word
+# flextable::save_as_docx(ftab,path = "Correlation_table.docx", pr_section = sect_properties)
+
+# https://stackoverflow.com/questions/66572003/officer-insert-section-break-with-landscape-format-in-rmd-file
+op_section <- prop_section(type = "continuous")
+close_section <- prop_section(
+    page_size = page_size(orient = "landscape", width = 11, height = 25), 
+    type = "continuous")
+```
+
+```{r}
+block_section(op_section)
+```
+
+```{r cortab, warning=FALSE}
+d
+```
+
+```{r}
+block_section(close_section)
+```
+
+
 ```{r socdemtab,  echo=FALSE}
 apa_table(soc_dem_tab, caption = "Socio-demographic characteristics of participants",
           note = "TEQ = Toronto Empathy Questionnaire, OASIS = Overall Anxiety Severity and Impairment Scale, M = mean, SD = Standard Deviation, n = number of participants") 
