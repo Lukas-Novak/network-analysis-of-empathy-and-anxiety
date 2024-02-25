@@ -61,6 +61,11 @@ renv::restore(prompt = FALSE)
 set.seed(64125465)
 knitr::opts_chunk$set(cache.extra = knitr::rand_seed, message=FALSE, warning=FALSE)
 
+path <- renv::paths$library()
+knitr::opts_chunk$set(warning = FALSE, message = FALSE)
+```
+
+```{r condaInit, include=FALSE, message=FALSE, warning=FALSE}
 if (length(list.files("~/.local/share/reticulate-second-version/bin")) >= 1) {
   print("Miniconda seems to be installed")
   reticulate::use_condaenv("netEmp", conda = "~/.local/share/reticulate-second-version/condabin/conda")
@@ -82,9 +87,6 @@ if (length(list.files("~/.local/share/reticulate-second-version/bin")) >= 1) {
     reticulate::conda_create("netEmp")
     }
   }
-
-path <- renv::paths$library()
-knitr::opts_chunk$set(warning = FALSE, message = FALSE)
 ```
 
 ```{r package_load, include=FALSE, message=FALSE, warning=FALSE}
@@ -254,7 +256,7 @@ percentage_us_gdp_revised
 ```
 
 ```{python, gdp_germany, message=FALSE, warning=FALSE}
-reticulate::repl_python()
+# reticulate::repl_python()
 
 cost_patient_year = (13.546) # E/year/patients with GAD (2014) -  https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3979574/
 percent_anxiety = 2.2 # %of population anxiety per year (2022) - https://link.springer.com/article/10.1007/s00406-021-01324-1
@@ -363,7 +365,10 @@ out_MAD.1.dat.TEQ=outliers_mad(data_hs$TEQ, b = 1.4826,threshold = 2.5, na.rm = 
 out_MAD.1.dat.OASIS=outliers_mad(data_hs$OASIS, b = 1.4826,threshold = 2.5, na.rm = T) 
 # data_hs %>% dplyr::filter(OASIS %in% out_MAD.1.dat.OASIS$outliers) %>%
 #     select(starts_with(c("PAQ_","TEQ_","Age","Code","OASIS_","KMSS_"))) %>% View()
-  
+
+out_MAD.1.dat.ODSIS=outliers_mad(data_hs$ODSIS, b = 1.4826,threshold = 2.5, na.rm = T) 
+# data_hs %>% dplyr::filter(ODSIS %in% out_MAD.1.dat.ODSIS$outliers) %>%
+#     select(starts_with(c("PAQ_","TEQ_","Age","Code","ODSIS_","KMSS_"))) %>% View()
   
 out_MAD.1.dat.KMSS=outliers_mad(data_hs$KMSS, b = 1.4826,threshold = 2.5, na.rm = T) 
 #  data_hs %>% dplyr::filter(KMSS %in% out_MAD.1.dat.KMSS$outliers) %>%
@@ -386,7 +391,7 @@ number_of_outliers <- number_of_outliers_list %>%
 ```{r missing data analysis, include=FALSE}
 # KMSS was not included because it is obvious that it will be missing in those who are not in relationship
 MCAR.t=MissMech::TestMCARNormality(data = data_hs %>% 
-                                     select(starts_with(c("TEQ_","OASIS_","PAQ_","Gender","Age","Education"))) %>%
+                                     select(starts_with(c("TEQ_","OASIS_","ODSIS_","PAQ_","Gender","Age","Education"))) %>%
   select(!ends_with(c("order","Age.quality","sum","mean"))) %>% mutate_all(~as.numeric(.)))
 
 scales_used_in_analysis <- c("OASIS","TEQ","G_EOT")
@@ -470,7 +475,7 @@ Socio-demographic comparison revealed that there are significant differences bet
 
 soc_dem_tab <- psychtoolbox::mult.g.comp(
   df = data_hs %>% mutate(across(c("Gender","Education","Income", "Family_status", "Economical_status","Religiosity"), ~as_factor(.))),
-  outcome.var = c("TEQ","OASIS"),
+  outcome.var = c("TEQ","OASIS","ODSIS","G_EOT"),
   groups = c("Gender","Education","Income", "Family_status", "Economical_status","Religiosity")
   )
  
@@ -2208,13 +2213,17 @@ corStability(OASIS_adjusted_boot_df_case) # Expected influence and strength are 
 #####################################################################.
 
 # Centrality plot of ExpectedInfluence
-# Open PDF device
-svg("~/Figures/ExpectedInfluence_plot_OASIS_adjusted.svg", width = 7 * 1.5, height = 5)
-centralityPlot(
- include = c("Strength", "ExpectedInfluence"),
+expected_influence_plot_OASIS_adjusted <- centralityPlot(
+ include = c("ExpectedInfluence"),
   estimatenetwork_OASIS_adjusted_boot,
+  scale = c("z-scores"),
+ decreasing = FALSE,
   labels=labels_items_OASIS_adjusted$value) + 
   ggtitle("Strength and Expected Influence plot") # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
+
+# Open svg device
+svg("~/Figures/ExpectedInfluence_plot_OASIS_adjusted.svg", width = 7 * 1.5, height = 5)
+expected_influence_plot_OASIS_adjusted
 # Close the PDF device to save the plot
 dev.off()
 
@@ -2960,13 +2969,13 @@ knitr::include_graphics("./Figures/items_network.svg")
 
 ### Expected influence
 
-  Expected influence was calculated in anxiety network (adjusted). CS-coefficient values (*r*=0.75) as well as centrality stability plot suggested that the network is sufficiently stable so that centrality indices can be interpreted. It was revealed that node with the highest expected influence in the network was the PAQ_12 (Figure \@ref(fig:my-figure3). Meaning that possible intervention of this node could lead to highest changes in the network. The lowest expected influence was observed in romantic relationship satisfaction.
+  Expected influence was calculated in anxiety network (adjusted). CS-coefficient values (*r*=0.75) as well as centrality stability plot (Supplementary material x online) suggested that the network is sufficiently stable so that centrality indices can be interpreted. It was revealed that node with the highest expected influence in the network was the PAQ_12 (Figure \@ref(fig:my-figure3). Meaning that possible intervention of this node could lead to highest changes in the network. The lowest expected influence was observed in romantic relationship satisfaction.
 
 ```{r my-figure3, echo=FALSE, fig.cap="(ref:my-figure3-caption)", fig.align="center", echo=FALSE}
-knitr::include_graphics("./Figures/items_network.svg")
+knitr::include_graphics("./Figures/ExpectedInfluence_plot_OASIS_adjusted.svg")
 ```
 
-(ref:my-figure3-caption) represents expected influence of nodes in the network. The x-axis represents expected influence quantified in Z-scores, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
+(ref:my-figure3-caption) represents expected influence of nodes in the network. The x-axis represents expected influence quantified in Z-scores - higher values indicates higher expected influence and lower values lower expected influence. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
 
 $$
 \text{EBIC} = -2 \text{LL}(\hat{\theta}) + J \log(n) + 2\gamma J \log(p - 1)

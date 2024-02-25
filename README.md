@@ -5,6 +5,7 @@
 - vygenerovat nové ploty
 - expected influence pokud budou stabilní parametry (v tom případě vygenerovat i checkovací grafy a csc coef report)
 - přejmenovat neurčié názvy objektů na items/total
+- religiosity demography
 
 ## Article story
 - Why are anxiety disorders important to reserach (2 paragraphs)
@@ -128,3 +129,7 @@ Lepší predikční schopnost než KNN – viz článek
 ### Study on Empathy and Anxiety
 Empathy correlates with anxiety as a state (measured by the Penn State Worry Questionnaire) with a correlation coefficient of 0.3 on the edge of significance.
 - **Source**: [Empathy correlates with anxiety](https://doi.org/10.3389%2Ffnhum.2019.00094)
+
+
+
+
