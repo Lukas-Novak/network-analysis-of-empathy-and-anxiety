@@ -53,7 +53,7 @@ editor_options:
 
 The processing pipeline is depicted in the README file
 
-```{r}
+```{r message=FALSE, warning=FALSE, include=FALSE}
 renv::restore(prompt = FALSE)
 ```
 
@@ -243,7 +243,7 @@ small_boot_table <- function(bootnet_output, predict_function_output = NULL){
 
 ```
 
-```{python, gdp_usa, message=FALSE, warning=FALSE}
+```{python, gdp_usa, message=FALSE, warning=FALSE, include=FALSE}
 # Given the revised GDP of the United States for 1990: $5.96 trillion
 
 us_gdp_1990_revised = 5960  # in billions (5.96 trillion USD) - https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=US
@@ -255,8 +255,8 @@ percentage_us_gdp_revised
 
 ```
 
-```{python, gdp_germany, message=FALSE, warning=FALSE}
-# reticulate::repl_python()
+```{python, gdp_germany, message=FALSE, warning=FALSE, include=FALSE}
+#reticulate::repl_python()
 
 cost_patient_year = (13.546) # E/year/patients with GAD (2014) -  https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3979574/
 percent_anxiety = 2.2 # %of population anxiety per year (2022) - https://link.springer.com/article/10.1007/s00406-021-01324-1
@@ -337,16 +337,15 @@ dat_scored = dat_loaded %>%
 
   )
 
-dat_scored = expss::add_labelled_class(dat_scored)
 ```
 
 ```{r dataCheck, include=FALSE}
 #.................................................................................................
 # remove non Czechs 
 data_hs_czechs = dat_scored %>% 
-  filter(Country_origin  == "Czech")
+  dplyr::filter(Country_origin  %in% "Czech")
 
-data_hs = data_hs_czechs
+data_hs = expss::add_labelled_class(data_hs_czechs)
 
 ```
 
@@ -394,14 +393,14 @@ MCAR.t=MissMech::TestMCARNormality(data = data_hs %>%
                                      select(starts_with(c("TEQ_","OASIS_","ODSIS_","PAQ_","Gender","Age","Education"))) %>%
   select(!ends_with(c("order","Age.quality","sum","mean"))) %>% mutate_all(~as.numeric(.)))
 
-scales_used_in_analysis <- c("OASIS","TEQ","G_EOT")
+scales_used_in_analysis <- c("OASIS","ODSIS","TEQ","G_EOT")
 list_of_missing_values_in_scales <- list()
 
 for (i in seq_along(scales_used_in_analysis)) {
   list_of_missing_values_in_scales[[i]] <- c(
     name = paste0("",scales_used_in_analysis[[i]]," = "),
     n_missing = round(sum(is.na(data_hs[scales_used_in_analysis[i]]))/nrow(data_hs)*100, digits = 2),
-    percentages = paste0("%;"))
+    percentages = paste0("%; "))
 }
 
 list_of_missing_values_in_scales
@@ -482,7 +481,7 @@ soc_dem_tab <- psychtoolbox::mult.g.comp(
 ```
 
 ```{r write correlation table, include=FALSE}
-d=variab.cor.data.clin.to.apa %>% 
+d=soc_dem_tab %>% 
   as_tibble(rownames = NA) %>% 
   rownames_to_column() %>% 
   rename(variables = rowname) %>% 
@@ -511,7 +510,7 @@ d=variab.cor.data.clin.to.apa %>%
 # https://stackoverflow.com/questions/66572003/officer-insert-section-break-with-landscape-format-in-rmd-file
 op_section <- prop_section(type = "continuous")
 close_section <- prop_section(
-    page_size = page_size(orient = "landscape", width = 11, height = 25), 
+    page_size = page_size(orient = "landscape", width = 20, height = 40), 
     type = "continuous")
 ```
 
@@ -519,18 +518,12 @@ close_section <- prop_section(
 block_section(op_section)
 ```
 
-```{r cortab, warning=FALSE}
+```{r socdemtab, warning=FALSE}
 d
 ```
 
 ```{r}
 block_section(close_section)
-```
-
-
-```{r socdemtab,  echo=FALSE}
-apa_table(soc_dem_tab, caption = "Socio-demographic characteristics of participants",
-          note = "TEQ = Toronto Empathy Questionnaire, OASIS = Overall Anxiety Severity and Impairment Scale, M = mean, SD = Standard Deviation, n = number of participants") 
 ```
 
 ```{r correlation table, include=FALSE}
@@ -2266,7 +2259,7 @@ expected_influence_plot_OASIS_adjusted <- centralityPlot(
   scale = c("z-scores"),
  decreasing = FALSE,
   labels=labels_items_OASIS_adjusted$value) + 
-  ggtitle("Strength and Expected Influence plot") # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
+  ggtitle("Expected Influence plot") # PAQ 12 seems to be the most central in terms of expected influence - lets test that statistically 
 
 # Open svg device
 svg("~/Figures/ExpectedInfluence_plot_OASIS_adjusted.svg", width = 7 * 1.5, height = 5)
