@@ -487,9 +487,9 @@ d=soc_dem_tab %>%
   rename(variables = rowname) %>% 
   flextable::flextable() %>% 
   flextable::footnote(i = 1, j = 1:5,
-                      value = flextable::as_paragraph(( c("ODSIS = Overall Anxiety Severity and Impairment Scale, RSES = Rosenberg Self Esteem Scale, BFI_N = Big Five Inventory - Neuroticism subscale, BFI_A = Big Five Inventory - Agreeableness subscale, BFI_O = Big Five Inventory - Openness subscale, PSS_10 = Perceived Stress Scale, SWLS = Satisfaction With Life Scale, GSES = Guilt and Shame Experience Scale, CORE_OM_WB = Clinical Outcomes in Routine Evaluation - Well-being subscale, CORE_OM_FUNC = Clinical Outcomes in Routine Evaluation - Functioning subscale, CORE_OM_prob_symp = Clinical Outcomes in Routine Evaluation - Problems and Symptoms subscale, SCS = Self-Compassion Scale, PHQ_15 = Patient Health Questionnaire Somatic Symptom Severity Scale, GAD_7 = Generalized Anxiety Disorder Questionnaire, PHQ_9 = Patient Health Questionnaire"))),
+                      value = flextable::as_paragraph(( c("ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale"))),
                       ref_symbols = "") %>%
-  flextable::set_caption(c("Correlation table between ODSIS and other variables used in the study")) %>% 
+  flextable::set_caption(c("Socio-demographic table with means and standard deviations")) %>% 
   flextable::width(width = 1.5) %>% 
   flextable::font(fontname = "Times New Roman", part = "all") %>% 
   flextable::width(j=1, width=4) %>% 
@@ -510,7 +510,7 @@ d=soc_dem_tab %>%
 # https://stackoverflow.com/questions/66572003/officer-insert-section-break-with-landscape-format-in-rmd-file
 op_section <- prop_section(type = "continuous")
 close_section <- prop_section(
-    page_size = page_size(orient = "landscape", width = 20, height = 40), 
+    page_size = page_size(orient = "landscape", width = 25, height = 45), 
     type = "continuous")
 ```
 
@@ -1734,17 +1734,17 @@ for(device_func in open_devices) {
 
 ### Anxiety
 
-  In crude network there were two positive edges: first, between empathy and anxiety and second between empathy and romantic relationship satisfaction. Moreover, relationship satisfaction also consisted of node through which empathy was indirectly related with anxiety (\@ref(fig:my-figure1)). In the this network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety and second between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In both crude effect the the predictability of nodes was highest in empathy whereas in adjusted network highest predictability was achieved in age (\@ref(fig:my-figure1)). Exact values of node predictability as well as the bootstrapped edge weights can be found in the Supplementary Table x online.
-  
-### Depression
-
-  In both crude and adjusted effect network of depression, there were several differences as compared with anxiety network. First, the link between empathy and depression in crude network seem to be weaker and in adjusted network disappeared completely. Second, alexithymia was directly related with depression in both crude and adjusted network. Other relationships in the network were similar as in anxiety network including node predictability which was the highest in empathy (crude network) and in age (adjusted network) - Figure \@ref(fig:my-figure1). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online.
+  In the crude network, there were two positive edges: first, between empathy and anxiety, and second between empathy and romantic relationship satisfaction. Moreover, the satisfaction in romantic relationship was a variable through which empathy was also indirectly linked with anxiety (Figure \@ref(fig:my-figure1)). In this network, two negative links also emerged: first, between romantic relationship satisfaction and anxiety, and second, between alexithymia and empathy. After adding adjusting variables in the network, all relationships were weaker but remained significant. In crude network the the predictability of nodes was highest in empathy whereas in adjusted network highest predictability was achieved in age (Figure  \@ref(fig:my-figure1)). Exact values of node predictability as well as the bootstrapped edge weights, can be found in Supplementary Table x online.
 
 ```{r my-figure1, echo=FALSE, fig.cap="(ref:my-figure1-caption)", fig.align="center", echo=FALSE}
 knitr::include_graphics("./Figures/totals_network.svg")
 ```
 
-(ref:my-figure1-caption) represents crude and adjusted network of empathy and alexithymia, relationship satisfaction and depression - each treated as a total score. Thicker edges represents stronger associations while thin edges reflects weak associations. Red edges reflects negative associations, blue positive associations and gray undirected significant associations. Rings around the circles refers to node predictability. Higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale,  TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
+### Depression
+
+  In both crude and adjusted effect networks of depression, there were several differences as compared with the anxiety network. First, the link between empathy and depression in crude network seem to be weaker and in adjusted network disappeared completely. Second, alexithymia was directly related with depression in both crude and adjusted network. Other relationships in the network were similar as in anxiety network including node predictability which was the highest in empathy (crude network) and in age (adjusted network) - Figure \@ref(fig:my-figure1). Exact node predictability values as well as the bootstrapped edge weights can be found in the Supplementary Table x online.
+
+(ref:my-figure1-caption) represents a crude and adjusted network of empathy and alexithymia, relationship satisfaction, and depression - each treated as a total score. Thicker edges represent stronger associations, while thin edges reflect weak associations. Red edges reflect negative associations, green positive associations, and gray undirected significant associations. Rings around the circles refers to node predictability. A higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale,  TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
 
 ## Individual item network
 
@@ -2891,7 +2891,6 @@ portrait_section_prop <- prop_section(page_size = page_size(orient = "portrait")
 landscape_section_prop <- prop_section(page_size = page_size(orient = "landscape", width = 17, height = 17))
 
 list_of_boot_tables = mget(ls(pattern = "_edge_weight_predictability_tab"))
-# list_of_boot_tables = mget(ls(pattern = "_small_boot_table"))
 
 list_of_boot_tab_flextab <- list()
 
@@ -2994,28 +2993,28 @@ for(device_func in open_devices) {
 
 ### Anxiety
 
-  The Figure \@ref(fig:my-figure2) depicts four networks created from anxiety, depression, relationship satisfaction, alexithymia and empathy items in both crude and adjusted form. In the crude as well as in the adjusted networks, no  negative empathy items were related with anxiety. However, one positive empathy item was indirectly linked with anxiety: higher degree of positive empathy (TEQ_CON_4) was related with higher relationship satisfaction (KMSS_1) which was than inversely linked with anxiety (OASIS_5). This indirect effect was observed in both crude as well as in adjusted networks. 
-    Interestingly, alexithymia did not have any direct link with anxiety. But there was (in crude network) indirect effect of alexithymia (PAQ_9) via positive empathy (TEQ_CON_4) and relationship satisfaction (KMSS_1) - see Figure \@ref(fig:my-figure2). However, after controlling for confounders, this indirect effect was not significant (Figure \@ref(fig:my-figure2)). In crude as well as in adjusted effect networks, node predictability was highest in alexithymia (PAQ_12). 
+  Figure \@ref(fig:my-figure2) (left side) depicts four networks created from anxiety, relationship satisfaction, alexithymia, and empathy items in both crude and adjusted form. In the crude as well as in the adjusted networks, there was no negative empathy item that was related to anxiety. However, one positive empathy item was indirectly linked with anxiety in the following way: a higher degree of positive empathy (TEQ_CON_4) was related to higher relationship satisfaction (KMSS_1), which was than inversely linked with anxiety (OASIS_5). This indirect link was observed in both crude as well as in adjusted networks. 
+    Interestingly, alexithymia did not have any direct link with anxiety. But there was (in the crude network) an indirect link of alexithymia (PAQ_9) on anxiety via positive empathy (TEQ_CON_4) and relationship satisfaction (KMSS_1) - see Figure \@ref(fig:my-figure2). However, after controlling for confounders, this indirect link was not significant (Figure \@ref(fig:my-figure2)). In crude as well as in adjusted effect networks, node predictability was highest in alexithymia (PAQ_12). 
     
-### Depression
-
-  In two depression networks (Figure \@ref(fig:my-figure2)), not a single empathy node was directly or indirectly related with depression. Moreover, in adjusted network, depression nodes were related to each other but not to other nodes in the network. Finally, in crude network, depression node was not related any other variable in the network. Relationships between other items in the network e.g. between empathy and alexithymia remained the same as in the anxiety network. In crude network, the highest node predictability was observed in alexithymia (PAQ_12). In adjusted network, the highest predictability was found in depression (ODSIS_5).
-
 ```{r my-figure2, echo=FALSE, fig.cap="(ref:my-figure2-caption)", fig.align="center", echo=FALSE}
 knitr::include_graphics("./Figures/items_network.svg")
 ```
 
-(ref:my-figure2-caption) represents crude and adjusted network of empathy, alexithymia, relationship satisfaction and depression items. Thicker edges represents stronger associations while thin edges reflects weak associations. Red edges reflects negative associations, blue positive associations and gray unvalenced significant associations. Rings around the circles refers to node predictability. Higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
+### Depression
+
+  In crude and adjusted depression networks (Figure \@ref(fig:my-figure2)), not a single empathy node was directly or indirectly related to depression. Moreover, in an adjusted network, depression nodes were related to each other but not to other nodes in the network. Finally, in the crude network, the depression node was not related to any other variable in the network. Relationships between other items in the network, e.g., between empathy and alexithymia remained the same as in the anxiety network. In the crude network, the highest node predictability was observed in alexithymia (PAQ_12). In the adjusted network, the highest predictability was found in depression (ODSIS_5).
+
+(ref:my-figure2-caption) represents a crude and adjusted network of empathy, alexithymia, relationship satisfaction, and depression items. Thicker edges represent stronger associations while thin edges reflect weak associations. Red edges reflect negative associations, green positive associations, and gray unvalenced significant associations. Rings around the circles refer to node predictability. A higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
 
 ### Expected influence
 
-  Expected influence was calculated in anxiety network (adjusted). CS-coefficient values (*r*=0.75) as well as centrality stability plot (Supplementary material x online) suggested that the network is sufficiently stable so that centrality indices can be interpreted. It was revealed that node with the highest expected influence in the network was the PAQ_12 (Figure \@ref(fig:my-figure3). Meaning that possible intervention of this node could lead to highest changes in the network. The lowest expected influence was observed in romantic relationship satisfaction.
+  The expected influence was calculated in the network, where empathy had indirect link with anxiety. Although this network has the crude and the adjusted form, we report here only results of the adjusted form. Results of the crude form are presented in online supplementary material x. In adjusted network, the CS-coefficient values (*r*=0.75) as well as centrality stability plot (Supplementary material x online) suggested that the network is sufficiently stable so that centrality indices can be interpreted. It was revealed that the node with the highest expected influence in the network was the PAQ_12 (Figure \@ref(fig:my-figure3)). This means that possible intervention of this node could lead to the highest changes in the network. The lowest expected influence was observed in romantic relationship satisfaction.
 
 ```{r my-figure3, echo=FALSE, fig.cap="(ref:my-figure3-caption)", fig.align="center", echo=FALSE}
 knitr::include_graphics("./Figures/ExpectedInfluence_plot_OASIS_adjusted.svg")
 ```
 
-(ref:my-figure3-caption) represents expected influence of nodes in the network. The x-axis represents expected influence quantified in Z-scores - higher values indicates higher expected influence and lower values lower expected influence. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
+(ref:my-figure3-caption) represents the expected influence of nodes in the network. The x-axis represents expected influence quantified in Z-scores - higher values indicate higher expected influence, and lower values lower expected influence. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
 
 $$
 \text{EBIC} = -2 \text{LL}(\hat{\theta}) + J \log(n) + 2\gamma J \log(p - 1)
