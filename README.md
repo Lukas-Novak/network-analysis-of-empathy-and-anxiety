@@ -1,11 +1,11 @@
 # Readme
 
 ## To do
-- opravit text pod posledním grafem
-- vygenerovat nové ploty
-- expected influence pokud budou stabilní parametry (v tom případě vygenerovat i checkovací grafy a csc coef report)
-- přejmenovat neurčié názvy objektů na items/total
-- religiosity demography
+- describe why both total and item level networks are fitted
+- add odsis to measures
+- think about inroprorating that in some network variables can be present while in others not - just to clarify for a reader
+- correct demograptic table i.e. income sort from low to hihg and merge small categories
+- add references to the word document
 
 ## Article story
 - Why are anxiety disorders important to reserach (2 paragraphs)
