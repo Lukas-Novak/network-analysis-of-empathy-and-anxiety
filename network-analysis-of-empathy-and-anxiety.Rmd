@@ -3016,7 +3016,7 @@ knitr::include_graphics("./Figures/items_network.svg")
 
   The expected influence was calculated in the network, where empathy had an indirect link with anxiety while controlling for adjusting variables. We calculated the expected influence in this network for several reasons: first, this was a network where the link between empathy and anxiety was observed. Second, in this network, the effect of socio-demographic variables was statistically controlled.
   
-  In the network, the CS-coefficient values (r=0.75) and the centrality stability plot (Supplementary material 1 online) suggested that the network is sufficiently stable so that the expected influence index can be interpreted. It was revealed that the node with the highest expected influence in the network was the PAQ_12 (Figure \@ref(fig:my-figure3)). This means that possible intervention of this node could lead to the biggest changes in the network. The lowest expected influence was observed in romantic relationship satisfaction (KMSS_1).
+  In the network, the CS-coefficient values (*r*=0.75) and the centrality stability plot (Supplementary material 1 online) suggested that the network is sufficiently stable so that the expected influence index can be interpreted. It was revealed that the node with the highest expected influence in the network was the PAQ_12 (Figure \@ref(fig:my-figure3)). This means that possible intervention of this node could lead to the biggest changes in the network. The lowest expected influence was observed in romantic relationship satisfaction (KMSS_1).
 
 ```{r my-figure3, echo=FALSE, fig.cap="(ref:my-figure3-caption)", fig.align="center", echo=FALSE}
 knitr::include_graphics("./Figures/ExpectedInfluence_plot_OASIS_adjusted.svg")
