@@ -108,6 +108,7 @@ if (length(list.files("~/.local/share/reticulate-second-version/bin")) >= 1) {
 renv::load()  # Load the project environment
 reticulate::use_condaenv(condaenv = "netEmp")
 library(psychtoolbox)
+library(gtools)
 library(tidyverse)
 library(reticulate)
 library(lubridate)
@@ -349,7 +350,20 @@ dat_scored = dat_loaded %>%
 data_hs_czechs = dat_scored %>% 
   dplyr::filter(Country_origin  %in% "Czech")
 
-data_hs = expss::add_labelled_class(data_hs_czechs)
+data_hs = expss::add_labelled_class(data_hs_czechs) %>% 
+  mutate(
+    Education = recode_factor(Education, 
+                              "Basic school" = "Basic school",
+                              "Secondary vocational school" = "Secondary vocational school",
+                              "High school" = "High school",
+                              "Higher vocational school" = "Higher vocational school",
+                              "Undergraduate (bachelor degree)" = "Undergraduate (bachelor degree)",
+                              "Postgraduate - master" = "Postgraduate",
+                              "Postgraduate - doctorate" = "Postgraduate"),
+    Family_status = recode_factor(Family_status,
+                                  "Widow/widower" = "Not in relationship",
+                                  "Divorced" = "Not in relationship")
+  )
 
 ```
 
@@ -481,6 +495,24 @@ soc_dem_tab <- psychtoolbox::mult.g.comp(
   outcome.var = c("TEQ","OASIS","ODSIS","G_EOT"),
   groups = c("Gender","Education","Income", "Family_status", "Economical_status","Religiosity")
   ) 
+
+# Assuming soc_dem_tab is your data frame and 'variable' is the column you want to sort
+
+# Step 1: Extract the subset of rows 23 to 32 from 'variable'
+subset_to_sort <- soc_dem_tab$variable[23:32]
+
+# Step 2: Use mixedsort() on this subset
+sorted_subset <- mixedsort(subset_to_sort)
+
+# Step 3: Prepare a full vector for the new 'variable' values
+# Initialize it with the original 'variable' values
+sorted_variable_full <- soc_dem_tab$variable
+
+# Step 4: Replace the specific segment (rows 25 to 34) with the sorted values
+sorted_variable_full[23:32] <- sorted_subset
+
+# Step 5: Integrate this sorted vector back into the original data frame
+soc_dem_tab$variable <- sorted_variable_full
  
 ```
 
