@@ -411,11 +411,15 @@ MCAR.t=MissMech::TestMCARNormality(data = data_hs %>%
                                      select(starts_with(c("TEQ_","OASIS_","ODSIS_","PAQ_","Gender","Age","Education"))) %>%
   select(!ends_with(c("order","Age.quality","sum","mean"))) %>% mutate_all(~as.numeric(.)))
 
-scales_used_in_analysis <- c("OASIS","ODSIS","TEQ","G_EOT")
+scales_used_in_analysis <- c("OASIS","ODSIS","TEQ","G_EOT","KMSS")
 list_of_missing_values_in_scales <- list()
 
+data_hs_for_mis_dat_analysis <- data_hs %>% 
+  filter(Family_status %in% c("In a relationship","Married")) %>% 
+  mutate(Family_status = droplevels(Family_status))
+
 for (i in seq_along(scales_used_in_analysis)) {
-  n_missing_percent = round(sum(is.na(data_hs[[scales_used_in_analysis[i]]]))/nrow(data_hs)*100, digits = 2)
+  n_missing_percent = round(sum(is.na(data_hs_for_mis_dat_analysis[[scales_used_in_analysis[i]]]))/nrow(data_hs_for_mis_dat_analysis)*100, digits = 2)
   missing_val_str <- paste0(scales_used_in_analysis[[i]], " = ", n_missing_percent, "%")
   list_of_missing_values_in_scales[[i]] <- list(
     name = missing_val_str
