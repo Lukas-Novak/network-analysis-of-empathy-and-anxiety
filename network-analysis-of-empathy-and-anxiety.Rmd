@@ -493,7 +493,7 @@ A socio-demographic analysis revealed that most participants were employed, had 
 soc_dem_tab <- psychtoolbox::mult.g.comp(
   df = data_hs %>% mutate(across(c("Gender","Education","Income", "Family_status", "Economical_status"), ~as_factor(.))),
   outcome.var = c("TEQ","OASIS","ODSIS","G_EOT"),
-  groups = c("Gender","Education","Income", "Family_status", "Economical_status","Religiosity")
+  groups = c("Gender","Education","Income", "Family_status", "Economical_status")
   ) 
 
 # Assuming soc_dem_tab is your data frame and 'variable' is the column you want to sort
@@ -911,7 +911,7 @@ Network_mgmReduced_OASIS_adjusted_total_function <- function(x, method, ...) {
                                          "1", # KMSS
                                          "1", # Age
                                          "2", # Gender 
-                                         "7", # Education
+                                         "6", # Education
                                          "1"  # OASIS
                                          ), 
                                checkPD = TRUE, # check whether matrix is positive definite
@@ -1454,7 +1454,7 @@ Network_mgmReduced_ODSIS_adjusted_total_function <- function(x, method, ...) {
                                          "1", # KMSS
                                          "1", # Age
                                          "2", # Gender 
-                                         "7", # Education
+                                         "6", # Education
                                          "1"  # ODSIS
                                          ), 
                                checkPD = TRUE, # check whether matrix is positive definite
@@ -2069,7 +2069,7 @@ Network_mgmReduced_OASIS_adjusted_function <- function(x, method, ...) {
                                          "1", # KMSS
                                          "1", # Age
                                          "2", # Gender 
-                                         "7", # Education
+                                         "6", # Education
                                          "1","1", "1" # OASIS
                                          ), 
                                checkPD = TRUE, # check whether matrix is positive definite
@@ -2684,7 +2684,7 @@ Network_mgmReduced_ODSIS_adjusted_function <- function(x, method, ...) {
                                          "1", # KMSS
                                          "1", # Age
                                          "2", # Gender 
-                                         "7", # Education
+                                         "6", # Education
                                          "1","1" # ODSIS
                                          ), 
                                checkPD = TRUE, # check whether matrix is positive definite
