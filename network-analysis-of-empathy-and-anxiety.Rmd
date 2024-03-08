@@ -483,7 +483,7 @@ In first step of our data screening, we explored percentage of missing values an
 
 ## Socio-demographic results
 
-A socio-demographic analysis revealed that most participants were employed, had a high school, and were in a relationship. The socio-demographic analysis also revealed significant differences between demographic groups in empathy, anxiety, alexithymia, and depression scores \@ref(tab:socdemtab).
+A socio-demographic analysis revealed that most participants were employed, had a high school, and were in a relationship. The socio-demographic analysis also revealed significant differences between demographic groups in empathy, anxiety, alexithymia, and depression scores. These differences are depicted in Table \@ref(tab:socdemtab).
 
 ```{r socioDemographicComparison, message=FALSE, warning=FALSE, include=FALSE}
 # data_hs %>%
