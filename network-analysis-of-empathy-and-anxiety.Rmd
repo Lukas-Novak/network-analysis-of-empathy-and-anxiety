@@ -55,6 +55,7 @@ The processing pipeline is depicted in the README file
 
 ```{r message=FALSE, warning=FALSE, include=FALSE}
 renv::restore(prompt = FALSE)
+
 ```
 
 ```{r setup, message=FALSE, warning=FALSE}
