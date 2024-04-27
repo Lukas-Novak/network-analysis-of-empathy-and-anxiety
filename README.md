@@ -1,5 +1,12 @@
 # Readme
 
+## After bootstrapping
+- After data will be bootstrapped post-hoc there is need to check the following under the commented tag in the code:
+  - Centrality stability plot (tag)
+  - corStability (function)
+  - centralityPlot (function)
+  - Testing differences between nodes in centrality (tag)
+
 ## To do
 - describe why both total and item level networks are fitted
 - add odsis to measures

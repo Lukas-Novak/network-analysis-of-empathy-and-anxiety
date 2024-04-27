@@ -1,0 +1,1339 @@
+---
+title: "High_sensitivity_22_data"
+output: word_document
+date: "2023-08-01"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+packages=c("psych","tidyverse","dplyr", "papaja", "janitor", "httr", "rmarkdown", "car", "psych", "tidyr", "GPArotation", "lubridate", "officer")
+
+invisible(lapply(packages, library, character.only = TRUE))
+
+# install.packages("writexl")
+# library(writexl)
+# install.packages("haven")
+library(haven)
+
+```
+
+```{r data loading , include=FALSE}
+# Data downloaded on 2th of Janurary 2024
+# res <- GET("https://dotaznik.oushi.upol.cz/researches/42/csv",
+#           add_headers(Authorization = "Bearer xxx"))
+
+# data saving
+#HS_long <- content(res, encoding = "latin1") #HS_long.Rds is saved in High_Sensitivity_2022 directory and available for direct download
+HS_long <- readRDS("./HS_long.Rds")
+
+imported_data_HS_wide <- HS_long %>%
+  select(code, question_name,value) %>%
+  distinct(code, question_name, .keep_all = TRUE) %>%
+  pivot_wider(id_cols = code, names_from = question_name, values_from = value)
+
+nrow(imported_data_HS_wide)
+
+imported_data_HS_valid_date = imported_data_HS_wide %>% 
+  mutate(questionnaire_started = as.Date(questionnaire_started)) %>% 
+  filter(questionnaire_started <= "2023-12-25")
+
+imported_data_HS_renamed <- imported_data_HS_valid_date %>%
+  rename(
+    BSMAS_1 = BSAMS_1,
+    BSMAS_2 = BSAMS_2,
+    BSMAS_3 = BSAMS_3,
+    BSMAS_4 = BSAMS_4,
+    BSMAS_5 = BSAMS_5,
+    BSMAS_6 = BSAMS_6
+  )
+         
+imported_data_HS = imported_data_HS_renamed %>% 
+  mutate(across(tidyr::starts_with(c("BFI_A_1", "BFI_A_3", "BFI_A_6","BFI_A_8", "BFI_C_2", "BFI_C_4", "BFI_C_5",
+                                     "BFI_C_9", "BFI_N_2", "BFI_N_5", "BFI_N_7", "BFI_E_2", "BFI_E_5", "BFI_E_7",
+                                     "BFI_O_7", "BFI_O_9")), ~dplyr::recode(.,
+                                                                                                 "1" = 5,
+                                                                                                 "2" = 4,
+                                                                                                 "3" = 3,
+                                                                                                 "4" = 2,
+                                                                                                 "5" = 1)))
+
+
+imported_data_HS = imported_data_HS %>% 
+  mutate(across(tidyr::starts_with(c("RSES_2", "RSES_5", "RSES_6", "RSES_8", "RSES_9")), ~dplyr::recode(.,
+                                                                                                 "1" = 4,
+                                                                                                 "2" = 3,
+                                                                                                 "3" = 2,
+                                                                                                 "4" = 1)))
+
+imported_data_HS = imported_data_HS %>% 
+  mutate(across(tidyr::starts_with(c("MCSD_6_R", "MCSD_8_R", "MCSD_7_R", "MCSD_4_R", "MCSD_2_R")), ~dplyr::recode(.,
+                                                                                                 "1" = 2,
+                                                                                                 "2" = 1)))
+
+imported_data_HS = imported_data_HS %>% 
+  mutate(across(starts_with(c("BFI", "DTDD", "RSES", "TEQ", "health", "Age", "Education", "Gender", "Household", "Income", "Ethnicity", "Satisfaction_in_relationships_", "Economical_status", "subjective_health", "Country", "vyska", "vaha", "Family_status", "KMSS", "faith", "DJGLSS", "PET", "religious_attendance", "MCSD", "BSMAS", "BSSS", "TILS", "GSES", "SPSQ", "BTPS_SF", "Social_activity", "Close_friends_number", "Friends_number", "Number_of_people_willing_to_help", "RSPM", "PAQ", "Attitude_to_new_technologies", "SWLS", "OASIS", "ODSIS", "obtize", "deseases_phys", "deseases_psych", "HSP", "SHSS", "trauma", "Sleep", "DSES")),~as.numeric(.)))
+  
+```
+
+```{r exclusion of low quality data, include=FALSE}
+
+SPEEDER_LIMIT <- 26
+
+
+imported_data_HS <- imported_data_HS %>%
+  mutate(
+    questionnaire_duration = na_if(questionnaire_duration, "0")) %>%
+  mutate(
+    questionnaire_started = as.Date(questionnaire_started),
+    questionnaire_finished = na_if(questionnaire_finished, ""),
+    questionnaire_finished = as.Date(questionnaire_finished),
+    across(starts_with(c("vaha","vyska")), ~str_replace_all(., "[:alpha:]", "")),
+    across(starts_with(c("Age","vaha","vyska")),~as.numeric(.)),
+    Age = as.numeric(Age),
+    duration = as.numeric(questionnaire_duration)/60,
+  ) %>%
+  mutate(
+    speeder = case_when(
+      duration <= SPEEDER_LIMIT ~ TRUE,
+      TRUE ~ FALSE
+    ),
+    status = case_when(
+      is.na(duration) ~ 'UNFINISHED',
+      speeder == TRUE ~ 'SPEEDER',
+      TRUE ~ 'FINISHED'),
+    Personal_source = str_to_upper(Personal_source),
+    Personal_source = str_replace_all(Personal_source, " ", "") # removing spaces before and behind 
+  )
+  
+# inconsistent responces in variable Age
+tolerance.Age <- 2
+imported_data_HS %<>%
+  mutate(narozen = make_date(month = mesic_narozeni, year = rok_narozeni)) %>%
+  mutate(Age.dif= narozen %--% questionnaire_finished) %>%
+  mutate(Age.diff.y = Age.dif/years(1)) %>%
+  mutate(Age.quality = case_when(
+    abs(Age.diff.y - Age) >  tolerance.Age ~ FALSE,
+    TRUE ~ TRUE)) %>%
+  select(-c(Age.dif,Age.diff.y)) # droping unused columns
+  
+# inconsistent responces in variable weight
+tolerance.weight <- 2
+imported_data_HS %<>%
+  mutate(weigh.diff = abs(vaha1 - vaha2)) %>%
+  mutate(weigh.qual = case_when(weigh.diff >= tolerance.weight ~ FALSE,
+                                TRUE ~ TRUE))
+# inconsistent responces in variable height
+tolerance.height <- 2
+imported_data_HS %<>%
+  mutate(height.diff = abs(vyska1 - vyska2)) %>%
+  mutate(height.qualit = case_when(height.diff >= tolerance.height ~ FALSE,
+                                   TRUE ~ TRUE))
+                                   
+# zero std deviation
+imported_data_HS <-  imported_data_HS %>% 
+  mutate(
+    std_BFI_N_dev = pmap_dbl(list(BFI_N_1, BFI_N_2, BFI_N_3, BFI_N_4, BFI_N_5, BFI_N_6,BFI_N_7,BFI_N_8), ~ sd(c(...))),
+    std_PAQ_dev = pmap_dbl(list(PAQ_1, PAQ_2, PAQ_3, PAQ_4, PAQ_5, PAQ_6, PAQ_7, PAQ_8, PAQ_9, PAQ_10, PAQ_11, PAQ_12, PAQ_13, PAQ_14, PAQ_15, PAQ_16, PAQ_17, PAQ_18, PAQ_19, PAQ_20, PAQ_21, PAQ_22, PAQ_23, PAQ_24), ~ sd(c(...))),
+    std_BFI_A_dev = pmap_dbl(list(BFI_A_1,BFI_A_2,BFI_A_3,BFI_A_4,BFI_A_5,BFI_A_6,BFI_A_7,BFI_A_8,BFI_A_9), ~ sd(c(...))),
+    std_BFI_O_dev = pmap_dbl(list(BFI_O_1,BFI_O_2,BFI_O_3,BFI_O_4,BFI_O_5,BFI_O_6,BFI_O_7,BFI_O_8,BFI_O_9, BFI_O_10), ~ sd(c(...))),
+    std_BFI_E_dev = pmap_dbl(list(BFI_E_1,BFI_E_2,BFI_E_3,BFI_E_4,BFI_E_5,BFI_E_6,BFI_E_7,BFI_E_8), ~ sd(c(...))),
+    std_BFI_C_dev = pmap_dbl(list(BFI_C_1,BFI_C_2,BFI_C_3,BFI_C_4,BFI_C_5,BFI_C_6,BFI_C_7,BFI_C_8,BFI_C_9), ~ sd(c(...))),
+    std_TEQ_dev =  pmap_dbl(list(TEQ_1,TEQ_3,TEQ_5,TEQ_16,TEQ_CON_2,TEQ_CON_4,TEQ_CON_14), ~sd(c(...))),
+    std_RSES_dev = pmap_dbl(list(RSES_1,RSES_2,RSES_3,RSES_4,RSES_5,RSES_6,RSES_7,RSES_8,RSES_9,RSES_10), ~ sd(c(...))),
+    std_DTDD_dev = pmap_dbl(list(DTDD_1m, DTDD_2m, DTDD_3m, DTDD_4m, DTDD_1p, DTDD_2p, DTDD_3p, DTDD_4p, 
+                                 DTDD_1n, DTDD_2n, DTDD_3n, DTDD_4n), ~sd(c(...)))
+  ) 
+  
+# this has to be separate mutate, otherwise zeros are everywhere
+imported_data_HS <- imported_data_HS %>% 
+  mutate(null_std = rowSums(select(., starts_with('std_')) == '0', na.rm = TRUE),
+         low_q_res_std = ifelse(null_std >= 3, "LQ", "HQ"))
+
+# data$low_q_res_std %>% table
+# data %>% filter(low_q_res_std %in% "LQ") %>% select(Personal_source) %>% table
+
+imported_data_HS_HQ <- imported_data_HS %>% 
+  filter(low_q_res_std %in% "HQ")
+
+rozdil_radku <- nrow(imported_data_HS) - nrow(imported_data_HS_HQ)
+
+print(rozdil_radku)
+nrow(imported_data_HS_HQ)
+
+# define low (LQ) and high quality (HQ) respondents
+# define low (LQ) and high quality (HQ) respondents
+
+#Exclusion of participants with a time shorter than the speeder limit
+
+imported_data_HS_speeder <- imported_data_HS_HQ %>%
+filter(speeder == FALSE)
+
+rozdil_radku <- nrow(imported_data_HS_HQ) - nrow(imported_data_HS_speeder)
+
+print(rozdil_radku)
+nrow(imported_data_HS_speeder)
+
+#Exclusion of participants who did not respond to the DTDD items (first scale after demography)
+
+imported_data_HS_NAscale <- imported_data_HS_speeder %>%
+filter(!is.na(DTDD_1m))
+
+rozdil_radku <- nrow(imported_data_HS_speeder) - nrow(imported_data_HS_NAscale)
+
+print(rozdil_radku)
+nrow(imported_data_HS_NAscale)
+
+#Exclusion of low quality respondents
+imported_data_HS_low <- imported_data_HS_NAscale %>% 
+  mutate(low_q_res = if_else(height.qualit == FALSE |
+                               weigh.qual == FALSE |
+                               Age.quality == FALSE, "LQ","HQ")) %>%
+  filter(low_q_res ==  "HQ")
+
+rozdil_radku <- nrow(imported_data_HS_NAscale) - nrow(imported_data_HS_low)
+
+print(rozdil_radku)
+nrow(imported_data_HS_low)
+
+#exclusion of everyone under 18
+
+imported_data_HS <- imported_data_HS_low %>% 
+  filter(Age >= 18) 
+
+rozdil_radku <- nrow(imported_data_HS_low) - nrow(imported_data_HS)
+
+print(rozdil_radku)
+nrow(imported_data_HS)
+```
+
+```{r tolerance limits for matching "user_agent" and "personal_source"; deletion of rows with cheating fills, include=FALSE}
+  
+
+imported_data_HS$Household <- ifelse(is.na(imported_data_HS$Household), 0, imported_data_HS$Household)
+imported_data_HS$Household_less_than_18 <- ifelse(is.na(imported_data_HS$Household_less_than_18), 0, imported_data_HS$Household_less_than_18)
+
+imported_data_HS <- imported_data_HS %>%
+  mutate(Household_18plus = (Household - Household_less_than_18) + 1)
+
+
+
+potential_fakers <- imported_data_HS %>%
+  group_by(user_agent, Personal_source) %>%
+  mutate(n = n()) %>%
+  filter(n > 1)
+
+
+potential_fakers <- potential_fakers[potential_fakers$n > as.numeric(potential_fakers$Household_18plus), ]
+potential_fakers <- potential_fakers %>%
+  filter(Personal_source != 0)
+
+
+unique_user_agents <- unique(imported_data_HS$user_agent)
+
+mat <- matrix(nrow = length(unique_user_agents), ncol = length(unique(imported_data_HS$Personal_source)), dimnames = list(unique_user_agents, unique(imported_data_HS$Personal_source))) 
+
+for (i in 1:length(unique(imported_data_HS$Personal_source))) {
+  for (j in 1:length(unique_user_agents)) {
+    mat[j, i] <- sum(imported_data_HS$Personal_source == unique(imported_data_HS$Personal_source)[i] & imported_data_HS$user_agent == unique_user_agents[j])
+  }
+} #mat.Rds is saved in High_Sensitivity_2022 directory and available for direct download
+
+
+probabilities <- apply(mat, 1, function(x) sum(x != 0, na.rm = T) / nrow(mat))
+#mean(probabilities)
+
+unique_persons <- imported_data_HS %>%
+  count(Personal_source, sort = TRUE) %>%
+  rename(count = n) %>%
+  filter(Personal_source != 0 & count >= 1)
+
+values_to_remove <- c("96EPIAU4GD5SSKWFE", "227", "45", "NEVIM", "MA-142", "KÃ³D:UM223", "G136", "DL", "XXXXXX", "CP237.", "49", "AG", "HTTPS://DOTAZNIK.OUSHI.UPOL.CZ/QUESTIONNAIRE/START/42/BROKER/WEB/ASSIGNMENT/45", "KÃ³D-MA142", "KÃ³D:XB240", "KÃ³DJSEMNEOBDRÅ¾ELA.", "KÃ³DUC189", "KS35Â", "MI140/MI140/", "NEDOSTALJSEMKÃ³D", "NEMÃ¡M", "NEOBDRÅ¾ELAJSEMKOD", "OUSHI", "O", "ZATÃ", "KÃ³D:QG193","0","KÃ³DUC189", "KS35Â", "O", "67888227", "Å½Ã¡DNÃ½", "Å½Ã¡DNÃ½JSEMNEOBDRÅ¾ELA.")
+
+unique_persons <- unique_persons %>% 
+  filter(!str_detect(Personal_source, paste0(values_to_remove,collapse = "|")))
+
+max_compliance <- ceiling((mean(probabilities) * median(unique_persons$count)) * nrow(unique_persons %>% filter(count > 1)))
+#max_compliance
+
+
+potential_fakers <- potential_fakers[potential_fakers$n > max_compliance,] 
+
+imported_data_HS_clean <- imported_data_HS %>% 
+  filter(!code %in% potential_fakers$code)
+
+rozdil_radku <- nrow(imported_data_HS) - nrow(imported_data_HS_clean)
+
+print(rozdil_radku)
+```
+
+```{r sum and mean variables, include=FALSE}
+
+imported_data_HS_clean <- imported_data_HS_clean %>%
+  select(-DTDD_1g, -DTDD_1i, -DTDD_1ma)
+
+imported_data_HS = imported_data_HS_clean %>% 
+  mutate(BFI_N_mean = rowMeans(across(starts_with("BFI_N_"))),
+         BFI_E_mean = rowMeans(across(starts_with("BFI_E_"))),
+         BFI_A_mean = rowMeans(across(starts_with("BFI_A_"))),
+         BFI_C_mean = rowMeans(across(starts_with("BFI_C_"))),
+         BFI_O_mean = rowMeans(across(starts_with("BFI_O_"))),
+         GSES_sum = rowSums(across(c("GSES_1", "GSES_2", "GSES_3", "GSES_4", "GSES_5", "GSES_6", "GSES_7", "GSES_8"))),
+         GSES_self_eff_sum = rowSums(across(starts_with("GSES_self_eff_"))),
+         BSMAS_sum = rowSums(across(starts_with("BSMAS_"))),
+         KMSS_sum = rowSums(across(starts_with("KMSS_"))),
+         MCSD_sum = rowSums(across(starts_with("MCSD_"))),
+         OASIS_sum = rowSums(across(starts_with("OASIS_"))),
+         ODSIS_sum = rowSums(across(starts_with("ODSIS_"))),
+         RSES_sum = rowSums(across(starts_with("RSES_"))),
+         TEQ_sum = rowSums(across(starts_with("TEQ_"))),
+         TILS_sum = rowSums(across(starts_with("TILS_"))),
+         GSES_S_sum = rowSums(across(c("GSES_1","GSES_3","GSES_5","GSES_7",))),
+         GSES_G_sum = rowSums(across(c("GSES_2","GSES_4","GSES_6","GSES_8"))),
+         SPSQ_s_sum = rowSums(across(c("SPSQ_1_s", "SPSQ_2_s", "SPSQ_3_s", "SPSQ_4_s", "SPSQ_5_s", "SPSQ_6_s", "SPSQ_7_s", "SPSQ_8_s"))),
+         SPSQ_o_sum = rowSums(across(c("SPSQ_1_o", "SPSQ_2_o", "SPSQ_3_o", "SPSQ_4_o", "SPSQ_5_o", "SPSQ_6_o", "SPSQ_7_o", "SPSQ_8_o"))),
+         SPSQ_sum = rowSums(across(c("SPSQ_1_s", "SPSQ_2_s", "SPSQ_3_s", "SPSQ_4_s", "SPSQ_5_s", "SPSQ_6_s", "SPSQ_7_s", "SPSQ_8_s", "SPSQ_1_o", "SPSQ_2_o", "SPSQ_3_o", "SPSQ_4_o", "SPSQ_5_o", "SPSQ_6_o", "SPSQ_7_o", "SPSQ_8_o")))) 
+
+imported_data_HS$GSES_q2_dich <- ifelse(imported_data_HS$GSES_sum > 19, 1, 0)
+imported_data_HS$GSES_q4_dich <- ifelse(imported_data_HS$GSES_sum > 25, 1, 0)
+imported_data_HS$GSES_S_q4_dich <- ifelse(imported_data_HS$GSES_S_sum > 11, 1, 0)
+imported_data_HS$GSES_G_q4_dich <- ifelse(imported_data_HS$GSES_G_sum > 11, 1, 0)
+
+
+imported_data_HS$RSES_q2_dich <- ifelse(imported_data_HS$RSES_sum > 20, 1, 0)
+
+imported_data_HS$SPSQ_q3_dich <- ifelse(imported_data_HS$SPSQ_sum > 106, 1, 0) 
+
+```
+
+```{r demography, include=FALSE}
+
+HS_demography <- imported_data_HS %>%
+  mutate(Gender = recode_factor(Gender,
+                                "1" = "Man",
+                                "0" = "Woman"),
+         Income = recode_factor(Income,
+                                "1" = "up to 20.000 CZK",
+                                "2" = "21.000 - 30.000 CZK",
+                                "3" = "31.000 - 40.000 CZK",
+                                "4" = "41.000 - 50.000 CZK",
+                                "5" = "51.000 - 60.000 CZK",
+                                "6" = "61.000 - 70.000 CZK",
+                                "7" = "71.000 - 80.000 CZK",
+                                "8" = "81.000 - 90.000 CZK",
+                                "9" = "91.000 - 100.000 CZK",
+                                "10" = "101.000 CZK and more"),
+         Ethnicity_origin = recode_factor(Ethnicity,
+                                   "1" = "Asian",
+                                   "2" = "White",
+                                   "3" = "Black or African American",
+                                   "4" = "Hispanic or Latino or Spanish origin of any race",
+                                   "5" = "Native Hawaiian or Other Pacific Islander",
+                                   "6" = "American Indian or Alaska Native",
+                                   "7" = "Rom",
+                                   "8" = "Two or more races",
+                                   "other" = "other"),
+         Family_status = recode_factor(Family_status,
+                                   "1" = "Single",
+                                   "2" = "In a relationship",
+                                   "3" = "Married",
+                                   "4" = "Divorced",
+                                   "5" = "Widow/widower",
+                                   "6" = "Religious"),
+         Education = recode_factor(Education,
+                                    "1" = "Basic school",
+                                    "2" = "Secondary vocational school",
+                                    "3" = "High school",
+                                    "4" = "Higher vocational school",
+                                    "5" = "Undergraduate (bachelor degree)",
+                                    "6" = "Postgraduate - master",
+                                    "7" = "Postgraduate - doctorate"),
+         Economical_status = recode_factor(Economical_status,
+                                    "1" = "Student",
+                                    "2" = "Retired or invalid pensioner",
+                                    "3" = "Employed",
+                                    "4" = "Freelancer",
+                                    "5" = "Unemployed"),
+         Country_origin = recode_factor(Country,
+                                 "1" = "Czech",
+                                 "2" = "Slovak",
+                                 "3" = "Poland",
+                                 "4" = "Germany",
+                                 "5" = "Austria",
+                                 "6" = "Ukraine",
+                                 "other" = "other"),
+         .ordered = FALSE)
+
+HS_demography <- HS_demography %>%
+  mutate(Ethnicity_recoded = recode_factor(Ethnicity_origin,
+                                           "Asian" = "Asian",
+                                           "White" = "White",
+                                           "Rom" = "Rom",
+                                           "Other" = "Other",
+                                           "Black or African American" = "Other",
+                                           "Hispanic or Latino or Spanish origin of any race" = "Other",
+                                           "Native Hawaiian or Other Pacific Islander" = "Other",
+                                           "American Indian or Alaska Native" = "Other",
+                                           "Two or more races" = "Other"),
+         .ordered = FALSE)
+
+HS_demography <- HS_demography %>%
+  mutate(Country_recoded = recode_factor(Country_origin,
+                                           "Czech" = "Czech",
+                                           "Slovak" = "Other",
+                                           "Poland" = "Other",
+                                           "Germany" = "Other",
+                                           "Austria" = "Other",
+                                           "Ukraine" = "Other",
+                                           "other" = "Other"),
+         .ordered = FALSE)
+
+HS_demography <- HS_demography %>%
+  select(-country, -Country, -Ethnicity, -Household_18plus)
+
+attr(HS_demography$Satisfaction_in_relationships_2, "label") <- "How satisfied are you with your family relationships?"
+attr(HS_demography$Satisfaction_in_relationships_3, "label") <- "How satisfied are you in your working relationships?"
+attr(HS_demography$Satisfaction_in_relationships_4, "label") <- "How satisfied are you with your relationships with other people in your household?"
+
+
+
+
+attr(HS_demography$Household, "label") <- "How many people live in household?"
+attr(HS_demography$Household_less_than_18, "label") <- "How many of them are under 18?"
+
+
+```
+
+```{r sensitivity, include=FALSE}
+
+HS_demography <- HS_demography %>%
+  rename(SPSQ_S_1 = SPSQ_1_s)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_S_2 = SPSQ_2_s)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_S_3 = SPSQ_3_s)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_S_4 = SPSQ_4_s)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_S_5 = SPSQ_5_s)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_S_6 = SPSQ_6_s)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_S_7 = SPSQ_7_s)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_S_8 = SPSQ_8_s)
+
+attr(HS_demography$SPSQ_S_1, "label") <- "Sensitivity to light."
+attr(HS_demography$SPSQ_S_2, "label") <- "Sensitivity to sounds."
+attr(HS_demography$SPSQ_S_3, "label") <- "Sensitivity to smells."
+attr(HS_demography$SPSQ_S_4, "label") <- "Sensitivity to taste."
+attr(HS_demography$SPSQ_S_5, "label") <- "Sensitivity to tactile stimuli."
+attr(HS_demography$SPSQ_S_6, "label") <- "Sensitivity to hunger."
+attr(HS_demography$SPSQ_S_7, "label") <- "Sensitivity to warmth."
+attr(HS_demography$SPSQ_S_8, "label") <- "Sensitivity to cold."
+
+HS_demography <- HS_demography %>%
+  rename(SPSQ_O_1 = SPSQ_1_o)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_O_2 = SPSQ_2_o)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_O_3 = SPSQ_3_o)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_O_4 = SPSQ_4_o)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_O_5 = SPSQ_5_o)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_O_6 = SPSQ_6_o)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_O_7 = SPSQ_7_o)
+HS_demography <- HS_demography %>%
+  rename(SPSQ_O_8 = SPSQ_8_o)
+
+attr(HS_demography$SPSQ_O_1, "label") <- "Sensitivity to own emotions."
+attr(HS_demography$SPSQ_O_2, "label") <- "Sensitivity to other people's emotions."
+attr(HS_demography$SPSQ_O_3, "label") <- "Sensitivity to sudden changes."
+attr(HS_demography$SPSQ_O_4, "label") <- "Sensitivity to own inner world."
+attr(HS_demography$SPSQ_O_5, "label") <- "Sensitivity to having to do many things at once."
+attr(HS_demography$SPSQ_O_6, "label") <- "Sensitivity to criticism."
+attr(HS_demography$SPSQ_O_7, "label") <- "Sensitivity to the need for harmony in life."
+attr(HS_demography$SPSQ_O_8, "label") <- "Sensitivity to the need to make decisions."
+
+HS_demography <- HS_demography %>%
+  mutate(HSP_characteristics_1 = recode_factor(HSP_characteristics_1,
+                                                       "1" = "Not at all",
+                                                       "2" = "A little",
+                                                       "3" = "Moderate",
+                                                       "4" = "Strongly"),
+         .ordered = FALSE)
+
+attr(HS_demography$HSP_characteristics_1, "label") <- "I have a need to constantly seek out new stimuli"
+
+attr(HS_demography$SHSS_11_S_exper, "label") <- "Light when writing"
+attr(HS_demography$SHSS_12_S_exper, "label") <- "Loud sounds"
+attr(HS_demography$SHSS_13_S_exper, "label") <- "Strong light"
+attr(HS_demography$SHSS_14_S_exper, "label") <- "Pain"
+attr(HS_demography$SHSS_15_S_exper, "label") <- "Caffeine and other stimulants"
+attr(HS_demography$SHSS_16_S_exper, "label") <- "Medication"
+attr(HS_demography$SHSS_17_S_exper, "label") <- "Alcohol"
+
+attr(HS_demography$SHSS_burd_3, "label") <- "Working under time pressure"
+attr(HS_demography$SHSS_burd_4, "label") <- "Too many stimuli"
+attr(HS_demography$SHSS_burd_5, "label") <- "Staying longer in the company"
+attr(HS_demography$SHSS_burd_7, "label") <- "Fatigue"
+
+attr(HS_demography$SHSS_6_E_exper, "label") <- "Violence on TV"
+attr(HS_demography$SHSS_7_E_exper, "label") <- "Relationship problems"
+attr(HS_demography$SHSS_8_E_exper, "label") <- "Staying in the countryside"
+attr(HS_demography$SHSS_9_E_exper, "label") <- "Art"
+attr(HS_demography$SHSS_10_E_exper, "label") <- "Unexpected stimuli (I'm frightened)"
+attr(HS_demography$SHSS_11_E_exper, "label") <- "Overwhelmed by the amount of stimuli"
+attr(HS_demography$SHSS_12_E_exper, "label") <- "Tiredness of being in society"
+attr(HS_demography$SHSS_13_E_exper, "label") <- "Feeling responsible"
+attr(HS_demography$SHSS_14_E_exper, "label") <- "Working under time pressure"
+
+attr(HS_demography$SHSS_perc_1, "label") <- "The needs of others"
+attr(HS_demography$SHSS_perc_2, "label") <- "Subtle changes in the moods of others"
+attr(HS_demography$SHSS_perc_3, "label") <- "Details in the environment"
+attr(HS_demography$SHSS_perc_4, "label") <- "Colours, smells, sounds around"
+attr(HS_demography$SHSS_perc_5, "label") <- "Contexts in life"
+attr(HS_demography$SHSS_perc_6, "label") <- "The world in a wider perspective"
+
+attr(HS_demography$SHSS_needs_1, "label") <- "Colour matching"
+attr(HS_demography$SHSS_needs_2, "label") <- "Be creative"
+attr(HS_demography$SHSS_needs_3, "label") <- "Doing things honestly"
+attr(HS_demography$SHSS_needs_4, "label") <- "Allow enough time to make decisions"
+attr(HS_demography$SHSS_needs_5, "label") <- "Time to navigate new situations"
+attr(HS_demography$SHSS_needs_6, "label") <- "Time to settle thoughts"
+attr(HS_demography$SHSS_needs_7, "label") <- "Thinking things through"
+attr(HS_demography$SHSS_needs_8, "label") <- "Analyse situations"
+attr(HS_demography$SHSS_needs_9, "label") <- "Understand what is happening in others"
+```
+
+```{r religiosity, include=FALSE}
+#Religious_attendance_dich
+HS_demography <- HS_demography %>%
+  mutate(Religious_attendance_dich = ifelse(religious_attendance >= 4, 1, 0))
+
+value_labels <- c("Attending" = 1,
+                  "Non-attending" = 0)
+
+HS_demography$Religious_attendance_dich <- labelled(HS_demography$Religious_attendance_dich, labels = value_labels)
+
+#religious_attendance
+HS_demography <- HS_demography %>%
+  mutate(religious_attendance = recode_factor(religious_attendance,
+                                                       "1" = "I don't visit at all",
+                                                       "2" = "Occasionally",
+                                                       "3" = "Often, but not every week",
+                                                       "4" = "I try once a week",
+                                                       "5" = "More than once a week"),
+         .ordered = FALSE)
+
+attr(HS_demography$religious_attendance, "label") <- "How often do you go to church or to religious sessions?"
+
+#faith
+value_labels <- c("Yes, member of a church" = 1,
+                  "Yes, not a member of a church" = 2,
+                  "No" = 3,
+                  "No, I am a convinced atheist" = 4)
+
+HS_demography$faith <- labelled(HS_demography$faith, labels = value_labels)
+
+#faith_dich
+HS_demography <- HS_demography %>%
+  mutate(Faith_dich = ifelse(faith <= 2, 1, 0))
+
+value_labels <- c("Religious" = 1,
+                  "Non-religious" = 0)
+
+HS_demography$Faith_dich <- labelled(HS_demography$Faith_dich, labels = value_labels)
+
+
+HS_demography <- HS_demography %>%
+  select(-starts_with("DSES_"))
+```
+
+```{r BFI, include=FALSE}
+
+HS_demography <- HS_demography %>%
+  mutate_at(vars(starts_with("BFI_") & !ends_with("_mean")),
+             ~recode_factor(.,
+                            "1" = "Completely disagree",
+                            "2" = "Disagree",
+                            "3" = "Neither agree nor disagree",
+                            "4" = "Agree",
+                            "5" = "Completely agree"))
+
+#BFI_N
+attr(HS_demography$BFI_N_1, "label") <- "Is depressed, blue."
+attr(HS_demography$BFI_N_2, "label") <- "Is relaxed, handles stress well."
+attr(HS_demography$BFI_N_3, "label") <- "Can be tense."
+attr(HS_demography$BFI_N_4, "label") <- "Worries a lot."
+attr(HS_demography$BFI_N_5, "label") <- "Is emotionally stable, not easily upset."
+attr(HS_demography$BFI_N_6, "label") <- "Can be moody."
+attr(HS_demography$BFI_N_7, "label") <- "Remains calm in tense situations."
+attr(HS_demography$BFI_N_8, "label") <- "Gets nervous easily."
+
+#BFI_A
+attr(HS_demography$BFI_A_1, "label") <- "Tends to find fault with others"
+attr(HS_demography$BFI_A_2, "label") <- "Is helpful and unselfish with others"
+attr(HS_demography$BFI_A_3, "label") <- "Starts quarrels with others"
+attr(HS_demography$BFI_A_4, "label") <- "Has a forgiving nature"
+attr(HS_demography$BFI_A_5, "label") <- "Is generally trusting"
+attr(HS_demography$BFI_A_6, "label") <- "Can be cold and aloof"
+attr(HS_demography$BFI_A_7, "label") <- "Is considerate and kind to almost everyone"
+attr(HS_demography$BFI_A_8, "label") <- "Is sometimes rude to others"
+attr(HS_demography$BFI_A_9, "label") <- "Likes to cooperate with others"
+
+#BFI_C
+attr(HS_demography$BFI_C_1, "label") <- "Does a thorough job"
+attr(HS_demography$BFI_C_2, "label") <- "Can be somewhat careless"
+attr(HS_demography$BFI_C_3, "label") <- "Is a reliable worker"
+attr(HS_demography$BFI_C_4, "label") <- "Tends to be disorganized"
+attr(HS_demography$BFI_C_5, "label") <- "Tends to be lazy"
+attr(HS_demography$BFI_C_6, "label") <- "Perseveres until the task is finished"
+attr(HS_demography$BFI_C_7, "label") <- "Does things efficiently"
+attr(HS_demography$BFI_C_8, "label") <- "Makes plans and follows through with them"
+attr(HS_demography$BFI_C_9, "label") <- "Is easily distracted"
+
+#BFI_E
+attr(HS_demography$BFI_E_1, "label") <- "Is talkative"
+attr(HS_demography$BFI_E_2, "label") <- "Is reserved"
+attr(HS_demography$BFI_E_3, "label") <- "Is full of energy"
+attr(HS_demography$BFI_E_4, "label") <- "Generates a lot of enthusiasm"
+attr(HS_demography$BFI_E_5, "label") <- "Tends to be quiet"
+attr(HS_demography$BFI_E_6, "label") <- "Has an assertive personality"
+attr(HS_demography$BFI_E_7, "label") <- "Is sometimes shy, inhibited"
+attr(HS_demography$BFI_E_8, "label") <- "Is outgoing, sociable"
+
+#BFI_O
+attr(HS_demography$BFI_O_1, "label") <- "Is original, comes up with new ideas"
+attr(HS_demography$BFI_O_2, "label") <- "Is curious about many different things"
+attr(HS_demography$BFI_O_3, "label") <- "Is ingenious, a deep thinker"
+attr(HS_demography$BFI_O_4, "label") <- "Has an active imagination"
+attr(HS_demography$BFI_O_5, "label") <- "Is inventive"
+attr(HS_demography$BFI_O_6, "label") <- "Values artistic, aesthetic experiences"
+attr(HS_demography$BFI_O_7, "label") <- "Prefers work that is routine"
+attr(HS_demography$BFI_O_8, "label") <- "Likes to reflect, play with ideas"
+attr(HS_demography$BFI_O_9, "label") <- "Has few artistic interests"
+attr(HS_demography$BFI_O_10, "label") <- "Is sophisticated in art, music, or literature "
+```
+
+```{r scales WHO, include=FALSE}
+
+#BSMAS
+HS_demography <- HS_demography %>%
+  mutate_at(vars(starts_with("BSMAS_") & !ends_with("_sum")),
+             ~recode_factor(.,
+                            "1" = "Very rarely",
+                            "2" = "Rarely",
+                            "3" = "Sometimes",
+                            "4" = "Often",
+                            "5" = "Very often"))
+
+attr(HS_demography$BSMAS_1, "label") <- "Spent a lot of time thinking about or planning to use social media?"
+attr(HS_demography$BSMAS_2, "label") <- "Have you felt the urge to use social media more and more?"
+attr(HS_demography$BSMAS_3, "label") <- "Have you used social media to forget about your personal problems?"
+attr(HS_demography$BSMAS_4, "label") <- "Tried unsuccessfully to limit your social media use?"
+attr(HS_demography$BSMAS_5, "label") <- "Become anxious or worried if you couldn´t use social media?"
+attr(HS_demography$BSMAS_6, "label") <- "Use social media to the extent that it had a negative impact on your work/study?"
+
+#BSSS
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("BSSS_"), 
+                ~recode_factor(.,
+                               "1" = "Strongly disagree",
+                               "2" = "Disagree",
+                               "3" = "Neither agree nor disagree",
+                               "4" = "Agree",
+                               "5" = "Strongly agree")))
+
+attr(HS_demography$BSSS_1, "label") <- "I would like to explore strange places"
+attr(HS_demography$BSSS_2, "label") <- "I get restless when I spend too much time at home"
+attr(HS_demography$BSSS_3, "label") <- "I like to do frightening things"
+attr(HS_demography$BSSS_4, "label") <- "I like wild parties"
+attr(HS_demography$BSSS_5, "label") <- "I would like to take off on a trip with no pre-planned routes or timetables"
+attr(HS_demography$BSSS_6, "label") <- "I prefer friends who are excitingly unpredictable"
+attr(HS_demography$BSSS_7, "label") <- "I would like to try parachute-jumping"
+attr(HS_demography$BSSS_8, "label") <- "I like new and exciting experiences, even if I have to break the rules"
+
+
+#MCSD
+HS_demography <- HS_demography %>%
+  mutate_at(vars(starts_with("MCSD_") & !ends_with("_sum")),
+             ~recode_factor(.,
+                            "1" = "True",
+                            "2" = "False"))
+
+attr(HS_demography$MCSD_1, "label") <- "I have never in my life felt a strong grudge against anyone."
+attr(HS_demography$MCSD_2_R, "label") <- "Sometimes I feel angry when things don't go my way."
+attr(HS_demography$MCSD_3, "label") <- "No matter who I'm talking to, I'm always a good listener."
+attr(HS_demography$MCSD_4_R, "label") <- "On some occasions, I have taken advantage of someone."
+attr(HS_demography$MCSD_5, "label") <- "If I make a mistake, I'm always willing to admit it."
+attr(HS_demography$MCSD_6_R, "label") <- "Sometimes I try to get back at others for their actions rather than forgive and forget."
+attr(HS_demography$MCSD_7_R, "label") <- "There have been times when I've felt like breaking something."
+attr(HS_demography$MCSD_8_R, "label") <- "There have been times when I've been quite envious of other people's happiness."
+attr(HS_demography$MCSD_9, "label") <- "Every time I was punished, it was for a reason."
+attr(HS_demography$MCSD_10, "label") <- "I've always deliberately only said things that didn't hurt others."
+attr(HS_demography$MCSD_11, "label") <- "I'm always polite, even to people who are unpleasant."
+
+#KMSS
+attr(HS_demography$KMSS_1, "label") <- "How satisfied are you with your partner relationship?"
+attr(HS_demography$KMSS_2, "label") <- "How satisfied are you with your counterpart as a partner?"
+attr(HS_demography$KMSS_3, "label") <- "How satisfied are you with your relationship with your partner?"
+
+#DTDD
+attr(HS_demography$DTDD_1m, "label") <- "I tend to manipulate others to get my way"
+attr(HS_demography$DTDD_2m, "label") <- "I have used deceit or lied to get my way"
+attr(HS_demography$DTDD_3m, "label") <- "I have used flattery to get my way"
+attr(HS_demography$DTDD_4m, "label") <- "I tend exploit others towards my own end"
+attr(HS_demography$DTDD_1p, "label") <- "I tend to lack remorse"
+attr(HS_demography$DTDD_2p, "label") <- "I tend to be unconcerned with the morality of my actions"
+attr(HS_demography$DTDD_3p, "label") <- "I tend to be callous or insensetive"
+attr(HS_demography$DTDD_4p, "label") <- "I tend to be cynical"
+attr(HS_demography$DTDD_1n, "label") <- "I tend to want others to admire me"
+attr(HS_demography$DTDD_2n, "label") <- "I tend to want others to pay attention to me"
+attr(HS_demography$DTDD_3n, "label") <- "I tend to seek prestige or status"
+attr(HS_demography$DTDD_4n, "label") <- "I tend to expect special favors from others"
+
+#RSES
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("RSES_") & !ends_with("_sum") & !ends_with("_dich"),
+                ~recode_factor(.,
+                               "1" = "Completely agree",
+                               "2" = "Agree",
+                               "3" = "Disagree",
+                               "4" = "Completely disagree")))
+
+attr(HS_demography$RSES_1, "label") <- "I'm pretty happy with myself."
+attr(HS_demography$RSES_2, "label") <- "Sometimes I think I'm completely incompetent."
+attr(HS_demography$RSES_3, "label") <- "I think I have a number of good qualities."
+attr(HS_demography$RSES_4, "label") <- "I am able to do a number of things as well as others."
+attr(HS_demography$RSES_5, "label") <- "I can't seem to be proud of anything in particular about myself."
+attr(HS_demography$RSES_6, "label") <- "Sometimes I clearly feel my uselessness."
+attr(HS_demography$RSES_7, "label") <- "I feel that I retain my personal dignity to at least the same degree as most other people."
+attr(HS_demography$RSES_8, "label") <- "I would like to value myself more. "
+attr(HS_demography$RSES_9, "label") <- "I'm always prone to think of myself as a failure."
+attr(HS_demography$RSES_10, "label") <- "I have a good relationship with myself."
+
+#TEQ
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("TEQ_") & !ends_with("_sum"),
+                ~recode_factor(.,
+                               "0" = "Never",
+                               "1" = "Rarely",
+                               "2" = "Sometimes",
+                               "3" = "Often",
+                               "4" = "Always")))
+
+attr(HS_demography$TEQ_1, "label") <- "When someone else is feeling excited, I tend to get excited too."
+attr(HS_demography$TEQ_3, "label") <- "When I see someone being treated disrespectfully, it disturbs me."
+attr(HS_demography$TEQ_5, "label") <- "I enjoy making other people feel better."
+attr(HS_demography$TEQ_16, "label") <- "When I see someone being taken advantage of, I feel kind of protective towards him or her."
+attr(HS_demography$TEQ_CON_2, "label") <- "I feel very upset by the misfortune of others."
+attr(HS_demography$TEQ_CON_4, "label") <- "When someone close to me is happy, it touches me a lot (in a positive way)."
+attr(HS_demography$TEQ_CON_14, "label") <- "When I see another person being treated unfairly, I feel very sorry for them."
+
+#GSES
+HS_demography <- HS_demography %>%
+  mutate_at(vars(starts_with("GSES_") & !ends_with("_sum") & !ends_with("_dich")),
+             ~recode_factor(.,
+                            "1" = "Not at all",
+                            "2" = "A little bit",
+                            "3" = "Somewhat",
+                            "4" = "Significantly"))
+
+attr(HS_demography$GSES_1, "label") <- "I feel guilty, even though I do not know exactly where is it coming from."
+attr(HS_demography$GSES_2, "label") <- "If I do anything wrong, I have to think about it all the time."
+attr(HS_demography$GSES_3, "label") <- "There are moments when I would rather sink without trace."
+attr(HS_demography$GSES_4, "label") <- "When I do something wrong, I feel an exaggerated feeling of guilt."
+attr(HS_demography$GSES_5, "label") <- "I am losing the hope that I will ever be a good person."
+attr(HS_demography$GSES_6, "label") <- "I blame myself even for things that other people do not think of."
+attr(HS_demography$GSES_7, "label") <- "I experience moments when I cannot even look at myself."
+attr(HS_demography$GSES_8, "label") <- "I feel the need to explain or apologize for the reasons for my actions."
+
+#GSES_self_eff
+HS_demography <- HS_demography %>%
+  mutate_at(vars(starts_with("GSES_self_eff_") & !ends_with("_sum")),
+             ~recode_factor(.,
+                            "1" = "Disagree",
+                            "2" = "Rather disagree",
+                            "3" = "Rather agree",
+                            "4" = "Agree"))
+
+attr(HS_demography$GSES_self_eff_1, "label") <- "I am able to handle difficult problems whenever I try hard."
+attr(HS_demography$GSES_self_eff_2, "label") <- "I am able to find a way to achieve what I want even if someone opposes me."
+attr(HS_demography$GSES_self_eff_3, "label") <- "It is relatively easy for me to stick to my resolutions and achieve the goals I set."
+attr(HS_demography$GSES_self_eff_4, "label") <- "Thanks to my experience and possibilities, I know how to handle unexpected situations."
+attr(HS_demography$GSES_self_eff_5, "label") <- "I fully trust my abilities to effectively handle unexpected situations."
+attr(HS_demography$GSES_self_eff_6, "label") <- "If I make the necessary effort, I am able to find a solution to any problem."
+attr(HS_demography$GSES_self_eff_7, "label") <- "Even when I get into trouble, I stay calm because I can fully rely on my ability to handle difficulties."
+attr(HS_demography$GSES_self_eff_8, "label") <- "When I am faced with a certain problem, I can think of several ways to deal with it."
+attr(HS_demography$GSES_self_eff_9, "label") <- "When I find myself in a sticky situation, I can usually think of something to do."
+attr(HS_demography$GSES_self_eff_10, "label") <- "No matter what happens, I'm usually able to deal with it."
+
+#Health behavior
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("health_behaviour_"), 
+                ~recode_factor(.,
+                               "1" = "Never",
+                               "2" = "About once or twice",
+                               "3" = "About every week",
+                               "4" = "More than once a week",
+                               "5" = "Everyday",
+                               "6" = "Many times a day")))
+
+attr(HS_demography$health_behaviour_1, "label") <- "Smoked"
+attr(HS_demography$health_behaviour_2, "label") <- "Drunk alcohol"
+attr(HS_demography$health_behaviour_3, "label") <- "Used illegal drugs"
+attr(HS_demography$health_behaviour_4, "label") <- "Drunk coffee"
+attr(HS_demography$health_behaviour_5, "label") <- "Used TV or computer for recreation"
+
+#OASIS and ODSIS
+HS_demography <- HS_demography %>%
+  mutate_at(vars(starts_with("OASIS_") & !ends_with("_sum")),
+             ~recode_factor(.,
+                            "1" = "Never",
+                            "2" = "Rarely",
+                            "3" = "Sometimes",
+                            "4" = "Often",
+                            "5" = "All the time"))
+
+HS_demography <- HS_demography %>%
+  mutate_at(vars(starts_with("ODSIS_") & !ends_with("_sum")),
+             ~recode_factor(.,
+                            "1" = "Never",
+                            "2" = "Rarely",
+                            "3" = "Sometimes",
+                            "4" = "Often",
+                            "5" = "All the time"))
+
+attr(HS_demography$OASIS_1, "label") <- "How often did you feel anxious?"
+attr(HS_demography$ODSIS_1, "label") <- "How often did you feel depressed?"
+attr(HS_demography$OASIS_3, "label") <- "How often have you avoided situations, places, things, or activities because of your anxiety or fear?"
+attr(HS_demography$ODSIS_3, "label") <- "How often have you had difficulty getting involved in activities or showing interest in the activities you enjoy because of your depression?"
+attr(HS_demography$OASIS_2, "label") <- "How intensely or severely did you feel anxiety?"
+attr(HS_demography$ODSIS_2, "label") <- "How intensely or severely did you feel depression?"
+attr(HS_demography$OASIS_4, "label") <- "How much has your anxiety affected your ability to perform at work, at school or at home?"
+attr(HS_demography$ODSIS_4, "label") <- "How much has your depression affected your ability to perform at work, at school or at home?"
+attr(HS_demography$OASIS_5, "label") <- "How much has your anxiety affected your social life and relationships?"
+attr(HS_demography$ODSIS_5, "label") <- "How much has your depression affected your social life and relationships?"
+
+#DJGLSS
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("DJGLSS_"), 
+                ~recode_factor(.,
+                               "1" = "No",
+                               "2" = "More or less",
+                               "3" = "Yes")))
+
+attr(HS_demography$DJGLSS_1, "label") <- "There is always someone I can talk to about my day-to-day problems"
+attr(HS_demography$DJGLSS_2, "label") <- "I miss having a really cloce friend"
+attr(HS_demography$DJGLSS_3, "label") <- "I experience a general sense of emptiness"
+attr(HS_demography$DJGLSS_4, "label") <- "There are plenty of people I can lean on when I have problems"
+attr(HS_demography$DJGLSS_5, "label") <- "I miss the pleasure of the company of others"
+attr(HS_demography$DJGLSS_6, "label") <- "I find my circle of friends and acquaintances too  limited"
+attr(HS_demography$DJGLSS_7, "label") <- "There are many people I can trust completely"
+attr(HS_demography$DJGLSS_8, "label") <- "There are enough people I feel close to"
+attr(HS_demography$DJGLSS_9, "label") <- "I miss having people around me"
+attr(HS_demography$DJGLSS_10, "label") <- "I often feel rejected"
+attr(HS_demography$DJGLSS_11, "label") <- "I can call on my friends whenever I need them"
+
+#TILS
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("TILS_") & !ends_with("_sum"),
+                ~recode_factor(.,
+                               "1" = "Almost never",
+                               "2" = "Occasionally",
+                               "3" = "Often")))
+
+attr(HS_demography$TILS_1, "label") <- "How often do you feel that you miss the company of others?"
+attr(HS_demography$TILS_2, "label") <- "How often do you feel like a fifth wheel?"
+attr(HS_demography$TILS_3, "label") <- "How often do you feel isolated from others?"
+
+#BTPS_SF
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("BTPS_SF"), 
+                ~recode_factor(.,
+                               "1" = "Completely agree",
+                               "2" = "Rather agree",
+                               "3" = "Neither agree nor disagree",
+                               "4" = "Rather disagree",
+                               "5" = "Completely disagree")))
+
+attr(HS_demography$BTPS_SF_1, "label") <- "I have a strong need to be perfekt."
+attr(HS_demography$BTPS_SF_2, "label") <- "It is important to me to be perfect in everything I attempt."
+attr(HS_demography$BTPS_SF_3, "label") <- "Trying to be as perfect as possible gives me a sense of worth."
+attr(HS_demography$BTPS_SF_4, "label") <- "My opinion of myself is tied to my perfection."
+attr(HS_demography$BTPS_SF_5, "label") <- "The thought of making a mistake scares me."
+attr(HS_demography$BTPS_SF_6, "label") <- "When I notice I´ve made a mistake, I feel ashamed."
+attr(HS_demography$BTPS_SF_7, "label") <- "I have doubts about everything I do."
+attr(HS_demography$BTPS_SF_8, "label") <- "U judge myself harshly when I don´t do something perfectly."
+attr(HS_demography$BTPS_SF_9, "label") <- "I feel disappointed in myself when I don´t do something perfectly."
+attr(HS_demography$BTPS_SF_10, "label") <- "People are disappointed in me whenever I don´t do something perfectly."
+attr(HS_demography$BTPS_SF_11, "label") <- "I expect my loved ones to be perfect."
+attr(HS_demography$BTPS_SF_12, "label") <- "I am very critical of other people´s imperfection."
+attr(HS_demography$BTPS_SF_13, "label") <- "I feel dissatisfied with other people, even though I know they are trying their best."
+attr(HS_demography$BTPS_SF_14, "label") <- "It bothers me when people won´t notice how perfect I am."
+attr(HS_demography$BTPS_SF_15, "label") <- "I deserve to have things my way."
+attr(HS_demography$BTPS_SF_16, "label") <- "I know I´m perfect."
+
+#SWLS
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("SWLS_"), 
+                ~recode_factor(.,
+                               "1" = "Completely disagree",
+                               "2" = "Disagree",
+                               "3" = "Rather disagree",
+                               "4" = "Can´t decide",
+                               "5" = "Rather agree",
+                               "6" = "Agree",
+                               "7" = "Completely agree")))
+
+attr(HS_demography$SWLS_1, "label") <- "In most ways my life is close to my ideal."
+attr(HS_demography$SWLS_2, "label") <- "The condition of my life are excellent."
+attr(HS_demography$SWLS_3, "label") <- "I am satisfied with my life."
+attr(HS_demography$SWLS_4, "label") <- "So far I have gotten the important things I want in life."
+attr(HS_demography$SWLS_5, "label") <- "If I could live my life over, I would change almost nothing."
+
+#PAQ
+attr(HS_demography$PAQ_1, "label") <- "When I feel bad, I can't find the right words to describe these feelings."
+attr(HS_demography$PAQ_2, "label") <- "When I feel bad, I can't tell if I'm sad, angry or scared."
+attr(HS_demography$PAQ_3, "label") <- "I tend to ignore how I feel."
+attr(HS_demography$PAQ_4, "label") <- "When I feel good, I can't find the right words to describe those feelings."
+attr(HS_demography$PAQ_5, "label") <- "When I feel good, I can't tell if I'm happy, excited or amused."
+attr(HS_demography$PAQ_6, "label") <- "I prefer to let my feelings play out in the background rather than focusing on them."
+attr(HS_demography$PAQ_7, "label") <- "When I feel bad, I can't talk about those feelings in depth or detail."
+attr(HS_demography$PAQ_8, "label") <- "When I feel bad, I don't make sense of those feelings."
+attr(HS_demography$PAQ_9, "label") <- "I don't notice my emotions."
+attr(HS_demography$PAQ_10, "label") <- "When I feel good, I can't talk about these feelings in depth or detail."
+attr(HS_demography$PAQ_11, "label") <- "When I feel good, I don't make sense of these feelings."
+attr(HS_demography$PAQ_12, "label") <- "I usually try to avoid thinking about what I'm feeling."
+attr(HS_demography$PAQ_13, "label") <- "When something bad happens, it's hard for me to describe how I feel."
+attr(HS_demography$PAQ_14, "label") <- "When I feel bad, it confuses me what the emotion is."
+attr(HS_demography$PAQ_15, "label") <- "I prefer to focus on things I can see or touch rather than my emotions."
+attr(HS_demography$PAQ_16, "label") <- "When something good happens, it's hard for me to put into words what I'm feeling."
+attr(HS_demography$PAQ_17, "label") <- "When I'm feeling good, it confuses me what the emotion is."
+attr(HS_demography$PAQ_18, "label") <- "I don't try to be in touch with my emotions. "
+attr(HS_demography$PAQ_19, "label") <- "When I feel bad and I try to describe how I feel, I don't know what to say."
+attr(HS_demography$PAQ_20, "label") <- "When I'm feeling bad, I'm confused about these feelings."
+attr(HS_demography$PAQ_21, "label") <- "It's not important for me to know what I'm feeling."
+attr(HS_demography$PAQ_22, "label") <- "When I feel good and try to describe how I feel, I don't know what to say."
+attr(HS_demography$PAQ_23, "label") <- "When I feel good, I'm confused by these feelings."
+attr(HS_demography$PAQ_24, "label") <- "I find it strange to think about my feelings."
+
+#Attitude_to_new_technologies
+attr(HS_demography$Attitude_to_new_technologies_1, "label") <- "vaccinations"
+attr(HS_demography$Attitude_to_new_technologies_2, "label") <- "artificial intelligence"
+attr(HS_demography$Attitude_to_new_technologies_3, "label") <- "smartphones"
+attr(HS_demography$Attitude_to_new_technologies_4, "label") <- "genetic manipulation"
+attr(HS_demography$Attitude_to_new_technologies_5, "label") <- "autonomous vehicles"
+attr(HS_demography$Attitude_to_new_technologies_6, "label") <- "nanotechnology"
+
+#Social_activity
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("Social_activity_"), 
+                ~recode_factor(.,
+                               "1" = "three or more times a week",
+                               "2" = "once or twice a week",
+                               "3" = "once or twice a month",
+                               "4" = "once every few months",
+                               "5" = "once or twice a year",
+                               "6" = "less than once a year or never")))
+
+attr(HS_demography$Social_activity_1, "label") <- "How often do you meet with immediate family members who do not live with you?"
+attr(HS_demography$Social_activity_2, "label") <- "How often do you meet with friends?"
+
+
+#Close_friends_number 
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("Close_friends_number"), 
+                ~recode_factor(.,
+                               "1" = "none",
+                               "2" = "1-2",
+                               "3" = "3-4",
+                               "4" = "5-9",
+                               "5" = "10 and more")))
+
+attr(HS_demography$Close_friends_number, "label") <- "How many close friends do you have?"
+
+#Friends_number
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("Friends_number"), 
+                ~recode_factor(.,
+                               "1" = "none",
+                               "2" = "1-5",
+                               "3" = "6-9",
+                               "4" = "10-19",
+                               "5" = "20 and more")))
+
+attr(HS_demography$Friends_number, "label") <- "How many other friends do you have?"
+
+#Number_of_people_willing_to_help
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("Number_of_people_willing_to_help"), 
+                ~recode_factor(.,
+                               "1" = "none",
+                               "2" = "1-2",
+                               "3" = "3-4",
+                               "4" = "5-9",
+                               "5" = "10 and more")))
+
+attr(HS_demography$Number_of_people_willing_to_help, "label") <- "Please indicate the number of people you can contact for practical help?"
+
+#Sleep
+HS_demography <- HS_demography %>%
+  mutate(across(starts_with("Sleep_"), 
+                ~recode_factor(.,
+                               "1" = "Never",
+                               "2" = "Rarely",
+                               "3" = "Sometimes",
+                               "4" = "Often",
+                               "5" = "Very often")))
+
+attr(HS_demography$Sleep_1, "label") <- "In the morning I wake up rested."
+attr(HS_demography$Sleep_2, "label") <- "My sleep is often interrupted."
+attr(HS_demography$Sleep_3, "label") <- "I would need to sleep longer to feel rested."
+attr(HS_demography$Sleep_4, "label") <- "For my sleep, I need almost complete darkness."
+attr(HS_demography$Sleep_5, "label") <- "For my sleep, I need silence."
+
+attr(HS_demography$Sleep2, "label") <- "How many hours a day do you usually set aside for sleep?"
+attr(HS_demography$Sleep3, "label") <- "How many hours a day do you spend in a real sleep?"
+attr(HS_demography$Sleep4, "label") <- "How many hours a day of sleep do you need to feel rested?"
+
+#RSPM
+attr(HS_demography$RSPM_11, "label") <- "Which pattern is the right one?"
+attr(HS_demography$RSPM_24, "label") <- "Which pattern is the right one?"
+attr(HS_demography$RSPM_28, "label") <- "Which pattern is the right one?"
+attr(HS_demography$RSPM_36, "label") <- "Which pattern is the right one?"
+attr(HS_demography$RSPM_43, "label") <- "Which pattern is the right one?"
+attr(HS_demography$RSPM_48, "label") <- "Which pattern is the right one?"
+attr(HS_demography$RSPM_49, "label") <- "Which pattern is the right one?"
+attr(HS_demography$RSPM_53, "label") <- "Which pattern is the right one?"
+attr(HS_demography$RSPM_55, "label") <- "Which pattern is the right one?"
+
+#PET
+HS_demography <- HS_demography %>%
+  mutate(across(matches("^PET_[1-7]$"), 
+                ~recode_factor(.,
+                               "1" = "Never",
+                               "2" = "Rarely",
+                               "3" = "Sometimes",
+                               "4" = "Often",
+                               "5" = "Very often")))
+
+attr(HS_demography$PET_1, "label") <- "How strongly does the presented photograph touch you emotionally?"
+attr(HS_demography$PET_2, "label") <- "How strongly does the presented photograph touch you emotionally?"
+attr(HS_demography$PET_3, "label") <- "How strongly does the presented photograph touch you emotionally?"
+attr(HS_demography$PET_4, "label") <- "How strongly does the presented photograph touch you emotionally?"
+attr(HS_demography$PET_5, "label") <- "How strongly does the presented photograph touch you emotionally?"
+attr(HS_demography$PET_6, "label") <- "How strongly does the presented photograph touch you emotionally?"
+attr(HS_demography$PET_7, "label") <- "How strongly does the presented photograph touch you emotionally?"
+
+```
+
+```{r deseases, include=FALSE}
+#deseases recoding
+
+HS_deseases <- HS_demography %>%
+  mutate(across(starts_with("deseases_"), as.numeric))
+
+#dichotomous variable - at least one phys disease
+HS_deseases <- HS_deseases %>%
+  mutate(cd_phys_at_least_1 = if_else(rowSums(select(., starts_with("deseases_phys_"), -deseases_phys_22), na.rm = TRUE) > 0, 1, 0))
+
+HS_deseases <- HS_deseases %>%
+  mutate(across(starts_with("cd_phys_at_least_1"), 
+                ~recode_factor(.,
+                               "1" = "At least one physical disease",
+                               "0" = "No physical disease")))
+
+
+attr(HS_deseases$cd_phys_at_least_1, "label") <- "At least one physical disease"
+
+
+#dichotomous variable - at least two phys diseases
+HS_deseases <- HS_deseases %>%
+  mutate(cd_phys_at_least_2 = if_else(rowSums(select(., starts_with("deseases_phys_"), -deseases_phys_22) == 1, na.rm = TRUE) >= 2, 1, 0))
+
+HS_deseases <- HS_deseases %>%
+  mutate(across(starts_with("cd_phys_at_least_2"), 
+                ~recode_factor(.,
+                               "1" = "Two or more phys diseases",
+                               "0" = "None or one phys disease")))
+
+attr(HS_deseases$cd_phys_at_least_2, "label") <- "At least two physical diseases"
+
+#...............................................................................................................
+
+#dichotomous variable - at least one psych disease
+HS_deseases <- HS_deseases %>%
+  mutate(cd_psych_at_least_1 = if_else(rowSums(select(., starts_with("deseases_psych_"), -deseases_psych_7), na.rm = TRUE) > 0, 1, 0))
+
+HS_deseases <- HS_deseases %>%
+  mutate(across(starts_with("cd_psych_at_least_1"), 
+                ~recode_factor(.,
+                               "1" = "At least one mental disease",
+                               "0" = "No mental disease")))
+
+
+attr(HS_deseases$cd_psych_at_least_1, "label") <- "At least one mental illness"
+
+
+#dichotomous variable - at least two phys diseases
+HS_deseases <- HS_deseases %>%
+  mutate(cd_psych_at_least_2 = if_else(rowSums(select(., starts_with("deseases_psych_"), -deseases_psych_7) == 1, na.rm = TRUE) >= 2, 1, 0))
+
+HS_deseases <- HS_deseases %>%
+  mutate(across(starts_with("cd_psych_at_least_2"), 
+                ~recode_factor(.,
+                               "1" = "Two or more mental diseases",
+                               "0" = "None or one mental disease")))
+
+attr(HS_deseases$cd_psych_at_least_2, "label") <- "At least two mental ilnesses"
+
+#...............................................................................................................
+#rename deseases
+HS_deseases <- HS_deseases %>%
+  rename("cd_ischemic_heart_disease" = "deseases_phys_1")
+HS_deseases <- HS_deseases %>%
+  rename("cd_hypertension" = "deseases_phys_2")
+HS_deseases <- HS_deseases %>%
+  rename("cd_stroke" = "deseases_phys_3")
+HS_deseases <- HS_deseases %>%
+  rename("cd_chronic_lung_disease" = "deseases_phys_4")
+HS_deseases <- HS_deseases %>%
+  rename("cd_asthma" = "deseases_phys_5")
+HS_deseases <- HS_deseases %>%
+  rename("cd_cancer" = "deseases_phys_6")
+HS_deseases <- HS_deseases %>%
+  rename("cd_diabetes" = "deseases_phys_7")
+HS_deseases <- HS_deseases %>%
+  rename("cd_obesity" = "deseases_phys_8")
+HS_deseases <- HS_deseases %>%
+  rename("cd_arthritis" = "deseases_phys_9")
+HS_deseases <- HS_deseases %>%
+  rename("cd_back_pain" = "deseases_phys_10")
+HS_deseases <- HS_deseases %>%
+  rename("cd_stomach_or_duodenal_ulcers" = "deseases_phys_11")
+HS_deseases <- HS_deseases %>%
+  rename("cd_inflammatory_bowel_disease" = "deseases_phys_12")
+HS_deseases <- HS_deseases %>%
+  rename("cd_skin_diseases" = "deseases_phys_13")
+HS_deseases <- HS_deseases %>%
+  rename("cd_allergies" = "deseases_phys_14")
+HS_deseases <- HS_deseases %>%
+  rename("cd_migraine" = "deseases_phys_15")
+HS_deseases <- HS_deseases %>%
+  rename("cd_pain_unclear_origin" = "deseases_phys_16")
+HS_deseases <- HS_deseases %>%
+  rename("cd_pelvic_pain" = "deseases_phys_17")
+HS_deseases <- HS_deseases %>%
+  rename("cd_thyroid_disease" = "deseases_phys_18")
+HS_deseases <- HS_deseases %>%
+  rename("cd_gastric_reflux" = "deseases_phys_19")
+HS_deseases <- HS_deseases %>%
+  rename("cd_chronic_tiredness" = "deseases_phys_20")
+HS_deseases <- HS_deseases %>%
+  rename("cd_psoriasis" = "deseases_phys_21")
+HS_deseases <- HS_deseases %>%
+  rename("cd_phys_none" = "deseases_phys_22")
+HS_deseases <- HS_deseases %>%
+  rename("cd_phys_other" = "deseases_phys_other")
+
+
+HS_deseases <- HS_deseases %>%
+  rename("cd_depression" = "deseases_psych_1")
+HS_deseases <- HS_deseases %>%
+  rename("cd_ADHD" = "deseases_psych_2")
+HS_deseases <- HS_deseases %>%
+  rename("cd_anxiety" = "deseases_psych_3")
+HS_deseases <- HS_deseases %>%
+  rename("cd_paranoia" = "deseases_psych_4")
+HS_deseases <- HS_deseases %>%
+  rename("cd_schizotype_disorder" = "deseases_psych_5")
+HS_deseases <- HS_deseases %>%
+  rename("cd_paranoid_schizophrenia" = "deseases_psych_6")
+HS_deseases <- HS_deseases %>%
+  rename("cd_psych_none" = "deseases_psych_7")
+HS_deseases <- HS_deseases %>%
+  rename("cd_psych_other" = "deseases_psych_other")
+
+#labelling diseases for SPSS
+attr(HS_deseases$cd_ischemic_heart_disease, "label") <- "ischemic heart disease"
+attr(HS_deseases$cd_hypertension, "label") <- "hypertension"
+attr(HS_deseases$cd_stroke, "label") <- "stroke"
+attr(HS_deseases$cd_chronic_lung_disease, "label") <- "chronic lung disease"
+attr(HS_deseases$cd_asthma, "label") <- "asthma"
+attr(HS_deseases$cd_cancer, "label") <- "cancer"
+attr(HS_deseases$cd_diabetes, "label") <- "diabetes"
+attr(HS_deseases$cd_obesity, "label") <- "obesity"
+attr(HS_deseases$cd_arthritis, "label") <- "arthritis"
+attr(HS_deseases$cd_back_pain, "label") <- "back pain"
+attr(HS_deseases$cd_stomach_or_duodenal_ulcers, "label") <- "stomach or duodenal ulcers"
+attr(HS_deseases$cd_inflammatory_bowel_disease, "label") <- "inflammatory bowel disease (Crohn's disease, ulcerative colitis)"
+attr(HS_deseases$cd_skin_diseases, "label") <- "skin diseases (eczema)"
+attr(HS_deseases$cd_allergies, "label") <- "allergies"
+attr(HS_deseases$cd_migraine, "label") <- "migraine"
+attr(HS_deseases$cd_pain_unclear_origin, "label") <- "pain of unclear origin"
+attr(HS_deseases$cd_pelvic_pain, "label") <- "for women - pelvic pain (including gynaecological problems)"
+attr(HS_deseases$cd_thyroid_disease, "label") <- "thyroid disease"
+attr(HS_deseases$cd_gastric_reflux, "label") <- "gastric reflux"
+attr(HS_deseases$cd_chronic_tiredness, "label") <- "chronic tiredness"
+attr(HS_deseases$cd_psoriasis, "label") <- "psoriasis"
+attr(HS_deseases$cd_phys_none, "label") <- "Don´t have any physical disease"
+attr(HS_deseases$cd_phys_other, "label") <- "I have other physical disease"
+
+attr(HS_deseases$cd_depression, "label") <- "depression"
+attr(HS_deseases$cd_anxiety, "label") <- "anxiety"
+attr(HS_deseases$cd_ADHD, "label") <- "ADHD"
+attr(HS_deseases$cd_paranoia, "label") <- "paranoia"
+attr(HS_deseases$cd_schizotype_disorder, "label") <- "Schizotype disorder"
+attr(HS_deseases$cd_paranoid_schizophrenia, "label") <- "paranoid schizophrenia"
+attr(HS_deseases$cd_psych_none, "label") <- "Don´t have any mental illness"
+attr(HS_deseases$cd_psych_other, "label") <- "I have other mental illness"
+
+```
+
+```{r health complains, include=FALSE}
+#health complains recoding
+
+HS_complains <- HS_deseases %>%
+  mutate(across(starts_with("obtize_"), as.numeric))
+
+#rename complains
+HS_complains <- HS_complains %>%
+  rename("hc_origin_1" = "obtize_1a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_2" = "obtize_2a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_3" = "obtize_3a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_4" = "obtize_4a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_5" = "obtize_5a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_6" = "obtize_6a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_7" = "obtize_7a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_8" = "obtize_8a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_9" = "obtize_9a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_10" = "obtize_10a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_11" = "obtize_11a")
+HS_complains <- HS_complains %>%
+  rename("hc_origin_12" = "obtize_12a")
+
+#labelling origin complains for SPSS
+attr(HS_complains$hc_origin_1, "label") <- "Headache"
+attr(HS_complains$hc_origin_2, "label") <- "Stomachache"
+attr(HS_complains$hc_origin_3, "label") <- "Back pain"
+attr(HS_complains$hc_origin_4, "label") <- "Intestinal complaints"
+attr(HS_complains$hc_origin_5, "label") <- "Feelings depressed"
+attr(HS_complains$hc_origin_6, "label") <- "Irritability, bad mood"
+attr(HS_complains$hc_origin_7, "label") <- "Nervousness"
+attr(HS_complains$hc_origin_8, "label") <- "Trouble falling asleep"
+attr(HS_complains$hc_origin_9, "label") <- "Dizziness"
+attr(HS_complains$hc_origin_10, "label") <- "Sore throat, cold"
+attr(HS_complains$hc_origin_11, "label") <- "Heart pounding, chest pain"
+attr(HS_complains$hc_origin_12, "label") <- "Tingling in limbs or face"
+
+#complains recoded
+
+HS_complains <- HS_complains %>% 
+  mutate(hc_recoded_1 = ifelse(hc_origin_1 == 1,0,1),
+         hc_recoded_2 = ifelse(hc_origin_2 == 1,0,1),
+         hc_recoded_3 = ifelse(hc_origin_3 == 1,0,1),
+         hc_recoded_4 = ifelse(hc_origin_4 == 1,0,1),
+         hc_recoded_5 = ifelse(hc_origin_5 == 1,0,1),
+         hc_recoded_6 = ifelse(hc_origin_6 == 1,0,1),
+         hc_recoded_7 = ifelse(hc_origin_7 == 1,0,1),
+         hc_recoded_8 = ifelse(hc_origin_8 == 1,0,1),
+         hc_recoded_9 = ifelse(hc_origin_9 == 1,0,1),
+         hc_recoded_10 = ifelse(hc_origin_10 == 1,0,1),
+         hc_recoded_11 = ifelse(hc_origin_11 == 1,0,1),
+         hc_recoded_12 = ifelse(hc_origin_12 == 1,0,1))
+
+attr(HS_complains$hc_recoded_1, "label") <- "Headache"
+attr(HS_complains$hc_recoded_2, "label") <- "Stomachache"
+attr(HS_complains$hc_recoded_3, "label") <- "Back pain"
+attr(HS_complains$hc_recoded_4, "label") <- "Intestinal complaints"
+attr(HS_complains$hc_recoded_5, "label") <- "Feelings depressed"
+attr(HS_complains$hc_recoded_6, "label") <- "Irritability, bad mood"
+attr(HS_complains$hc_recoded_7, "label") <- "Nervousness"
+attr(HS_complains$hc_recoded_8, "label") <- "Trouble falling asleep"
+attr(HS_complains$hc_recoded_9, "label") <- "Dizziness"
+attr(HS_complains$hc_recoded_10, "label") <- "Sore throat, cold"
+attr(HS_complains$hc_recoded_11, "label") <- "Heart pounding, chest pain"
+attr(HS_complains$hc_recoded_12, "label") <- "Tingling in limbs or face"
+
+HS_complains <- HS_complains %>%
+  mutate(across(starts_with("hc_origin_"), 
+                ~recode_factor(.,
+                               "1" = "Never",
+                               "2" = "About once or twice",
+                               "3" = "About every week",
+                               "4" = "More than once a week",
+                               "5" = "Every day")))
+
+HS_complains <- HS_complains %>%
+  mutate(across(starts_with("hc_recoded_"), 
+                ~recode_factor(.,
+                               "1" = "Has",
+                               "0" = "Has not")))
+```
+
+```{r trauma WHO, include=FALSE}
+
+HS_trauma <- HS_complains %>%
+  mutate(across(starts_with("trauma_"), as.numeric))
+
+#recoding NAs
+HS_trauma <- HS_trauma %>%
+  mutate(across(starts_with("trauma_"), ~ ifelse(!is.na(RSES_1) & is.na(.), 0, .)))
+
+```
+
+```{r deleting redundant variables WHO, include=FALSE}
+
+HS_sample <- HS_trauma %>%
+  select(-c(SHSS_1, SHSS_2, SHSS_3, SHSS_4, SHSS_5, SHSS_6,
+            SHSS_7, SHSS_8))
+
+```
+
+```{r saving data WHO, include=FALSE}
+# Write data
+
+HS_sample <- HS_sample %>%
+  rename(trauma_obecne_nechtene_tehotenstvi_serious = `trauma_obecne_nechtene tehotenstvi_serious`)
+
+HS_sample <- HS_sample %>%
+  rename(trauma_obecne_nechtene_tehotenstvi_influence = `trauma_obecne_nechtene tehotenstvi_influence`)
+
+HS_sample <- HS_sample %>%
+  rename(trauma_obecne_nechtene_tehotenstvi_fear = `trauma_obecne_nechtene tehotenstvi_fear`)
+
+HS_sample <- HS_sample %>%
+  rename(trauma_obecne_nechtene_tehotenstvi_fear_of_death = `trauma_obecne_nechtene tehotenstvi_fear_of_death`)
+
+HS_sample <- HS_sample %>%
+  rename(trauma_obecne_nechtene_tehotenstvi_age_2 = `trauma_obecne_nechtene tehotenstvi_age_2`)
+
+HS_sample <- HS_sample %>%
+  rename(trauma_obecne_nechtene_tehotenstvi_age_1 = `trauma_obecne_nechtene tehotenstvi_age_1`)
+
+HS_sample <- HS_sample %>%
+  rename(trauma_obecne_nechtene_tehotenstvi_age_3 = `trauma_obecne_nechtene tehotenstvi_age_3`)
+
+HS_sample <- HS_sample %>%
+  rename(trauma_obecne_nechtene_tehotenstvi_age_4 = `trauma_obecne_nechtene tehotenstvi_age_4`)
+
+
+saveRDS(HS_sample, paste0(getwd(), "/Data/HS_sample.Rds"))
+
+```
+
+
