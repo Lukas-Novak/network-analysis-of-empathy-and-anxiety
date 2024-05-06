@@ -533,6 +533,12 @@ sorted_variable_full[23:32] <- sorted_subset
 # Step 5: Integrate this sorted vector back into the original data frame
 soc_dem_tab$variable <- sorted_variable_full
  
+# https://stackoverflow.com/questions/66572003/officer-insert-section-break-with-landscape-format-in-rmd-file
+op_section <- prop_section(type = "continuous")
+close_section <- prop_section(
+    page_size = page_size(orient = "landscape", width = 15, height = 25), 
+    type = "continuous")
+
 ```
 
 ```{r}
@@ -540,7 +546,7 @@ block_section(op_section)
 ```
 
 ```{r socdemtab, warning=FALSE}
-d 
+soc_dem_tab
 ```
 
 ```{r}
@@ -2871,6 +2877,16 @@ plot(ODSIS_adjusted_item_boot_df_non_para, "ExpectedInfluence", "difference") # 
 <!-- Printing tables and figures -->
 
 ```{r printing_tables_into_supplementary_material, include=FALSE}
+op_section <- prop_section(type = "continuous")
+close_section <- prop_section(
+    page_size = page_size(orient = "landscape", width = 15, height = 15),
+    type = "continuous")
+
+sect_properties <- prop_section(
+  page_size = page_size(width = 22.2/1.54, height = 100/2.54, orient = "portrait"),
+  type = "continuous",
+  page_margins = page_mar())
+
 portrait_section_prop <- prop_section(page_size = page_size(orient = "portrait"))
 landscape_section_prop <- prop_section(page_size = page_size(orient = "landscape", width = 17, height = 17))
 
@@ -2997,7 +3013,7 @@ knitr::include_graphics("./Figures/items_network.svg")
   In the network, the CS-coefficient values (*r*=0.75) and the centrality stability plot (Supplementary material 1 online) suggested that the network is sufficiently stable so that the expected influence index can be interpreted. It was revealed that the node with the highest expected influence in the network was the PAQ_12 (Figure \@ref(fig:my-figure3)). This means that possible intervention of this node could lead to the biggest changes in the network. The lowest expected influence was observed in romantic relationship satisfaction (KMSS_1).
 
 ```{r my-figure3, echo=FALSE, fig.cap="(ref:my-figure3-caption)", fig.align="center", echo=FALSE}
-knitr::include_graphics("./Figures/ExpectedInfluence_plot_OASIS_adjusted.svg")
+knitr::include_graphics("./Figures/ExpectedInfluence_plot_OASIS_adjusted_item.svg")
 ```
 
 (ref:my-figure3-caption) represents the expected influence of nodes in the network (anxiety-adjusted network). The x-axis represents expected influence quantified in Z-scores - higher values indicate higher expected influence, and lower values lower expected influence. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
