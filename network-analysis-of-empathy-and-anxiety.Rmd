@@ -153,6 +153,21 @@ apa_theme <- function (ft) {
     flextable::autofit()
 }
 
+# Define a function to make specific variable names bold
+make_specific_variable_bold <- function(ft, data, variable_column, bold_groups) {
+  for (name in bold_groups) {
+    ft <- flextable::compose(
+      ft,
+      i = which(data[[variable_column]] == name),
+      j = variable_column,
+      value = flextable::as_paragraph(flextable::as_chunk(name, props = officer::fp_text(bold = TRUE)))
+    )
+  }
+  return(ft)
+}
+
+
+
 if(!dir.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/")){
   dir.create("~/Supplementary_materials/Bootstrapped_results/dataframes", recursive = TRUE)
 }
@@ -246,7 +261,7 @@ if(!dir.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/")){
 
 ```
 
-```{python, gdp_usa, message=FALSE, warning=FALSE, include=FALSE}
+```{python eval=FALSE, warning=FALSE, gdp_usa, message=FALSE, include=FALSE}
 # Given the revised GDP of the United States for 1990: $5.96 trillion
 
 us_gdp_1990_revised = 5960  # in billions (5.96 trillion USD) - https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=US
@@ -258,7 +273,7 @@ percentage_us_gdp_revised
 
 ```
 
-```{python, gdp_germany, message=FALSE, warning=FALSE, include=FALSE}
+```{python eval=FALSE, warning=FALSE, gdp_germany, message=FALSE, include=FALSE}
 #reticulate::repl_python()
 
 cost_patient_year = (13.546) # E/year/patients with GAD (2014) -  https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3979574/
@@ -303,6 +318,7 @@ dat_scored = dat_loaded %>%
     # Negative-Difficulty identifying feelings 
     SPSQ_S = rowSums(across(matches(c("SPSQ_S_\\d")))),
     questionnaire_duration = as.numeric(questionnaire_duration),
+    Income = str_replace_all(Income, " - ", "-"),
     KMSS = rowSums(across(matches(c("KMSS_\\d")))),
         TEQ = TEQ_sum,
         OASIS = OASIS_sum,
@@ -542,7 +558,7 @@ soc_dem_tab_print=soc_dem_tab %>%
   as_tibble(rownames = NA) %>% 
   flextable::flextable() %>% 
   flextable::footnote(i = 1, j = 1:5,
-                      value = flextable::as_paragraph(( c("ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale"))),
+                      value = flextable::as_paragraph(( c("ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale, blank spaces in the columns where group comparison results are shown indicate that no significant differences were found"))),
                       ref_symbols = "") %>%
   flextable::set_caption(c("Socio-demographic table with means, standard deviations and differences between groups")) %>% 
   flextable::width(width = 1.5) %>% 
@@ -551,6 +567,11 @@ soc_dem_tab_print=soc_dem_tab %>%
   apa_theme() %>% 
   width(j = c("n(%)","TEQ M(SD)", "OASIS M(SD)", "ODSIS M(SD)", "G_EOT M(SD)", "SPSQ_S M(SD)"), width = 2) # setting up the width of last 4 columns 
 
+# Define the groups to be bold
+bold_groups <- c("Gender", "Education", "Income", "Family_status", "Economical_status")
+
+  # Apply the bold function to the variable names
+  soc_dem_tab_print <- make_specific_variable_bold(soc_dem_tab_print, soc_dem_tab, "variable", bold_groups)
  
 # https://stackoverflow.com/questions/66572003/officer-insert-section-break-with-landscape-format-in-rmd-file
 op_section <- prop_section(type = "continuous")
@@ -748,8 +769,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
 }
 
 # Creating a table with edge statistic and predictability
-OASIS_crude_total_edge_weight_predictability_tab <- small_boot_table(bootnet_output = OASIS_crude_total_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_OASIS_crude_total) 
+OASIS_crude_total_edge_weight_predictability_tab <- node_predictability_summary(pred_obj_OASIS_crude_total) 
+OASIS_crude_total_edge_weight_sum_tab <- edge_weight_summary(OASIS_crude_total_boot_df_non_para) 
 
 #################################################################################################################.
 # Edge weights bootstrap results
@@ -1021,8 +1042,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
 }
 
 # Creating a table with edge statistic and predictabilitys
-OASIS_adjusted_total_edge_weight_predictability_tab <- small_boot_table(bootnet_output = OASIS_adjusted_total_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_OASIS_adjusted_total) 
+OASIS_adjusted_total_edge_weight_predictability_tab <- node_predictability_summary(pred_obj_OASIS_adjusted_total) 
+OASIS_adjusted_total_edge_weight_sum_tab <- edge_weight_summary(OASIS_adjusted_total_boot_df_non_para) 
 
 
 #################################################################################################################.
@@ -1276,8 +1297,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
 }
 
 # Creating a table with edge statistic and predictability
-ODSIS_crude_total_edge_weight_predictability_tab <- small_boot_table(bootnet_output = ODSIS_crude_total_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_ODSIS_crude_total) 
+ODSIS_crude_total_edge_weight_predictability_tab <- node_predictability_summary(pred_obj_ODSIS_crude_total) 
+ODSIS_crude_total_edge_weight_sum_tab <- edge_weight_summary(ODSIS_crude_total_boot_df_non_para) 
 
 #################################################################################################################.
 # Edge weights bootstrap results
@@ -1549,9 +1570,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
 }
 
 # Creating a table with edge statistic and predictabilitys
-ODSIS_adjusted_total_edge_weight_predictability_tab <- small_boot_table(bootnet_output = ODSIS_adjusted_total_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_ODSIS_adjusted_total) 
-
+ODSIS_adjusted_total_edge_weight_predictability_tab <- node_predictability_summary(pred_obj_ODSIS_adjusted_total) 
+ODSIS_adjusted_total_edge_weight_sum_tab <- edge_weight_summary(ODSIS_adjusted_total_boot_df_non_para) 
 
 #################################################################################################################.
 # Edge weights bootstrap results
@@ -1899,8 +1919,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
 }
 
 # Creating a table with edge statistic and predictability
-OASIS_crude_item_edge_weight_predictability_tab <- small_boot_table(bootnet_output = OASIS_crude_item_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_OASIS_crude_item) 
+OASIS_crude_item_edge_weight_predictability_tab <- node_predictability_summary(pred_obj_OASIS_crude_item) 
+OASIS_crude_item_edge_weight_sum_tab <- edge_weight_summary(OASIS_crude_item_boot_df_non_para) 
 
 #################################################################################################################.
 # Edge weights bootstrap results
@@ -2171,9 +2191,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/OASI
 }
 
 # Creating a table with edge statistic and predictabilitys
-OASIS_adjusted_item_edge_weight_predictability_tab <- small_boot_table(bootnet_output = OASIS_adjusted_item_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_OASIS_adjusted_item) 
-
+OASIS_adjusted_item_edge_weight_predictability_tab <- node_predictability_summary(pred_obj_OASIS_adjusted_item) 
+OASIS_adjusted_item_edge_weight_sum_tab <- edge_weight_summary(OASIS_adjusted_item_boot_df_non_para) 
 
 #################################################################################################################.
 # Edge weights bootstrap results
@@ -2509,10 +2528,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
 }
 
 # Creating a table with edge statistic and predictability
-ODSIS_crude_item_edge_weight_predictability_tab <- small_boot_table(bootnet_output = ODSIS_crude_item_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_ODSIS_crude_item) 
-
-
+ODSIS_crude_item_edge_weight_predictability_tab <- node_predictability_summary(pred_obj_ODSIS_crude_item) 
+ODSIS_crude_item_edge_weight_sum_tab <- edge_weight_summary(ODSIS_crude_item_boot_df_non_para) 
 #################################################################################################################.
 # Edge weights bootstrap results
 #################################################################################################################.
@@ -2816,9 +2833,8 @@ if (!file.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/ODSI
 
 
 # Creating a table with edge statistic and predictability
-ODSIS_adjusted_item_edge_weight_predictability_tab <- small_boot_table(bootnet_output = ODSIS_adjusted_item_boot_df_non_para, 
-                                                    predict_function_output = pred_obj_ODSIS_adjusted_item) 
-
+ODSIS_adjusted_item_edge_weight_predictability_tab <- node_predictability_summary(pred_obj_ODSIS_adjusted_item) 
+ODSIS_adjusted_item_edge_weight_sum_tab <- edge_weight_summary(ODSIS_adjusted_item_boot_df_non_para) 
 #################################################################################################################.
 # Edge weights bootstrap results
 #################################################################################################################.
@@ -2895,40 +2911,188 @@ plot(ODSIS_adjusted_item_boot_df_non_para, "ExpectedInfluence", "difference") # 
 
 <!-- Printing tables and figures -->
 
-```{r printing_tables_into_supplementary_material, include=FALSE}
+```{r printing_tables_into_supplementary_material_table_definition, include=FALSE}
 op_section <- prop_section(type = "continuous")
 close_section <- prop_section(
-    page_size = page_size(orient = "landscape", width = 15, height = 15),
+    page_size = page_size(orient = "landscape", width = 28, height = 28),
     type = "continuous")
 
 sect_properties <- prop_section(
-  page_size = page_size(width = 22.2/1.54, height = 100/2.54, orient = "portrait"),
+  page_size = page_size(width = 28.2/1.54, height = 110/2.54, orient = "portrait"),
   type = "continuous",
   page_margins = page_mar())
 
 portrait_section_prop <- prop_section(page_size = page_size(orient = "portrait"))
 landscape_section_prop <- prop_section(page_size = page_size(orient = "landscape", width = 17, height = 17))
 
-list_of_boot_tables = mget(ls(pattern = "_edge_weight_predictability_tab"))
+# Define the custom renaming function
+reformat_colname <- function(name) {
+  if (name == "Edge") {
+    return(name)
+  } else {
+    # Remove leading and trailing whitespaces
+    name <- trimws(name)
 
-list_of_boot_tab_flextab <- list()
+    # Remove the "edge_weight_sum_tab" part
+    name <- sub("_edge_weight_sum_tab$", "", name)
 
-for (tab in seq_along(list_of_boot_tables)) {
-  print(paste("processing",names(list_of_boot_tables[tab])))
- list_of_boot_tab_flextab[[tab]] <- list_of_boot_tables[[tab]] %>%
-  mutate_if(is.numeric, round, 2) %>% 
-  flextable() %>%
-  #add_footer_lines("OASIS = Overall xxxx") %>% 
-  apa_theme() %>% 
-    flextable::set_caption(
-    flextable::as_paragraph(
-      as_chunk(paste0("Supplementary Table ", tab,": Edge weights from sample and bootstrapp as well as predictability of individual nodes"), props = fp_text_default(font.family = "Times New Roman",font.size = 12))
-    ), word_stylename = "Table Caption"
-  ) 
- # save to word
-flextable::save_as_docx(list_of_boot_tab_flextab[[tab]], path = paste0("~/Supplementary_materials/Supplementary_tables/",names(list_of_boot_tables[tab]),".docx"), pr_section = sect_properties)
+    # Split the name into parts
+    parts <- strsplit(name, "_")[[1]]
 
+    # Identify and reorder parts
+    data_type <- parts[3]
+    adj_crude <- parts[2]
+    oasis_odsis <- parts[1]
+
+    # Combine parts into the new format
+    new_name <- paste(data_type, oasis_odsis, adj_crude, sep = "_")
+    return(new_name)
+  }
 }
+
+apa_theme_mod <- function (ft) {
+  ft %>%
+    flextable::font(fontname = "Times New Roman", part = "all") %>%
+    flextable::fontsize(size = 12, part = "all") %>%
+    flextable::align(align = "center", part = "all") %>%
+    #flextable::align(align = "left", part = "header") %>%
+    flextable::rotate(rotation = "lrtb", align = "top", part = "body") %>%
+    flextable::border_remove() %>%
+    flextable::hline_top(border = officer::fp_border(width = 1), part = "all") %>%
+    flextable::hline_bottom(border = officer::fp_border(width = 1), part = "all") %>%
+    flextable::autofit()
+}
+
+# Define the custom renaming function for predictability
+reformat_colname_predictability <- function(name) {
+  if (name == "Node") {
+    return(name)
+  } else {
+    # Remove leading and trailing whitespaces
+    name <- trimws(name)
+
+    # Remove the "Predictability" part
+    name <- sub("^Predictability ", "", name)
+
+    # Remove the "_predictability_tab" part
+    name <- sub("_edge_weight_predictability_tab$", "", name)
+
+    # Split the name into parts
+    parts <- strsplit(name, "_")[[1]]
+
+    # Identify and reorder parts
+    data_type <- parts[3]
+    adj_crude <- parts[2]
+    oasis_odsis <- parts[1]
+
+    # Combine parts into the new format
+    new_name <- paste(data_type, oasis_odsis, adj_crude, sep = "_")
+    return(new_name)
+  }
+}
+
+```
+
+```{r extracting_edge_weights_and_printing, include=FALSE}
+list_of_boot_tables_edge_weights = mget(ls(pattern = "edge_weight_sum_tab"))
+
+list_of_boot_tab_flextab_edge_weights <- list()
+
+for (tab in seq_along(list_of_boot_tables_edge_weights)) {
+  print(paste("processing",names(list_of_boot_tables_edge_weights[tab])))
+ list_of_boot_tab_flextab_edge_weights[[names(list_of_boot_tables_edge_weights[tab])]] <- list_of_boot_tables_edge_weights[[tab]] 
+}
+
+combined_edge_weight_sum <- bind_rows(list_of_boot_tab_flextab_edge_weights, .id = "Source")  %>% 
+  mutate(Source = str_replace_all(Source, "_edge_weight_sum_tab", "")) %>% 
+  filter(!`Edge weight sample` == 0) # filtering edge which are exactly Zero 
+
+reshaped_tibble_edge_weight <- combined_edge_weight_sum %>%
+    select(Edge, Source, starts_with("Edge weight bootstrapped (95% CI)")) %>%
+    pivot_wider(
+      names_from = Source,
+      values_from = `Edge weight bootstrapped (95% CI)`,
+      names_prefix = "Edge weight bootstrapped (95% CI) "
+    )
+
+
+sorting_columns <- c("Edge","total_OASIS_crude", "total_OASIS_adjusted", "total_ODSIS_crude", "total_ODSIS_adjusted",
+                      "item_OASIS_crude", "item_OASIS_adjusted", "item_ODSIS_crude", "item_ODSIS_adjusted")
+
+
+# Apply the renaming function within the pipeline
+reshaped_tibble_edge_weight_sum <- reshaped_tibble_edge_weight %>%
+  rename_with(~str_replace_all(., "Edge weight bootstrapped \\(95% CI\\)", "")) %>%
+  rename_with(~sapply(., reformat_colname)) %>% 
+  select(all_of(sorting_columns))
+
+reshaped_tibble_edge_weight_sum %>%
+  flextable() %>%
+  separate_header() %>%
+  bold(part = "header") %>%
+  hline(i = 1, j = 1:7, part = "header", border = fp_border_default(width = 1)) %>%
+  hline(i = 2, j = 1:9, part = "header", border = fp_border_default(width = 1)) %>%
+  add_footer_lines("Note: *** p < 0.001, ** p < 0.01, * p < 0.05, Edges with exactly 0 values were removed from the table.") %>%
+  flextable::set_caption(c("Bootstrapped edge weights with 95% confidence internval and significance values")) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j=1, width=4) %>%
+  apa_theme_mod() %>% 
+  align(align = "left", part = "footer") %>% 
+#width(j = c("n(%)","TEQ M(SD)", "OASIS M(SD)", "ODSIS M(SD)", "G_EOT M(SD)", "SPSQ_S M(SD)"), width = 2) # setting up the width of last 4 columns
+flextable::save_as_docx(path = paste0("~/Supplementary_materials/Supplementary_tables/Bootstrapped_edge_weights.docx"), pr_section = sect_properties)
+
+
+```
+
+```{r extracting_predictability_and_printing, include=FALSE}
+list_of_boot_tables_predictability = mget(ls(pattern = "_edge_weight_predictability_tab"))
+
+list_of_boot_tab_flextab_predictability <- list()
+
+for (tab in seq_along(list_of_boot_tables_predictability)) {
+  print(paste("processing",names(list_of_boot_tables_predictability[tab])))
+ list_of_boot_tab_flextab_predictability[[names(list_of_boot_tables_predictability[tab])]] <- list_of_boot_tables_predictability[[tab]] 
+}
+
+combined_predictability_sum <- bind_rows(list_of_boot_tab_flextab_predictability, .id = "Source") 
+
+  reshaped_tibble_predictability <- combined_predictability_sum %>%
+    pivot_wider(
+      names_from = Source,
+      values_from = `Value`
+    )
+
+
+sorting_columns_predic <- c("Variable","total_OASIS_crude", 
+                     "total_OASIS_adjusted", "total_ODSIS_crude",
+                     "total_ODSIS_adjusted",
+                     "item_OASIS_crude", "item_OASIS_adjusted", "item_ODSIS_crude", "item_ODSIS_adjusted")
+
+
+# Apply the renaming function within the pipeline
+reshaped_tibble_predictability_sorted<- reshaped_tibble_predictability %>%
+  rename_with(~sapply(., reformat_colname_predictability)) %>% 
+  rename_with(~str_replace_all(., "NA_|_NA", "")) %>% 
+  select(all_of(sorting_columns_predic))
+  
+  reshaped_tibble_predictability_sorted %>% names()
+
+reshaped_tibble_predictability_sorted %>%
+  flextable() %>%
+  separate_header() %>%
+  bold(part = "header") %>%
+  hline(i = 1, j = 1:7, part = "header", border = fp_border_default(width = 1)) %>%
+  hline(i = 2, j = 1:9, part = "header", border = fp_border_default(width = 1)) %>%
+  add_footer_lines("Note: values represent predictability metrics") %>%
+  flextable::set_caption(c("Node predictability values")) %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j = 1, width = 4) %>%
+  apa_theme_mod() %>% 
+  align(align = "left", part = "footer") %>% 
+#width(j = c("n(%)","TEQ M(SD)", "OASIS M(SD)", "ODSIS M(SD)", "G_EOT M(SD)", "SPSQ_S M(SD)"), width = 2) # setting up the width of last 4 columns
+flextable::save_as_docx(path = paste0("~/Supplementary_materials/Supplementary_tables/Bootstrapped_predictability.docx"), pr_section = sect_properties)
 
 ```
 
