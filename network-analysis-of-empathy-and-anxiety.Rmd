@@ -716,8 +716,8 @@ OASIS_crude_total_net_graph <- qgraph(
            cut = 0,
     legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.5, # size of the legend
-    vsize = 8,
+    legend.cex = 0.60, # size of the legend
+    vsize = 13,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
@@ -980,12 +980,12 @@ OASIS_adjusted_total_net_graph <- qgraph(
            pieColor = rep('#377EB8',nvars_OASIS_adjusted_total),
            edge.color = Network_mgmReduced_OASIS_adjusted_total$pairwise$edgecolor,
            title = "Adjusted Network (Anxiety)",
-           label.cex = 0.6,
+           label.cex = 0.9,
            cut = 0,
     legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.4, # size of the legend
-    vsize = 8,
+    legend.cex = 0.60, # size of the legend
+    vsize = 13,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
@@ -1244,8 +1244,8 @@ ODSIS_crude_total_net_graph <- qgraph(
            cut = 0,
     legend = TRUE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.5, # size of the legend
-    vsize = 8,
+    legend.cex = 0.60, # size of the legend
+    vsize = 13,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
@@ -1508,12 +1508,12 @@ ODSIS_adjusted_total_net_graph <- qgraph(
            pieColor = rep('#377EB8',nvars_ODSIS_adjusted_total),
            edge.color = Network_mgmReduced_ODSIS_adjusted_total$pairwise$edgecolor,
            title = "Adjusted Network (Depression)",
-           label.cex = 0.6,
+           label.cex = 0.9,
            cut = 0,
     legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.4, # size of the legend
-    vsize = 8,
+    legend.cex = 0.60, # size of the legend
+    vsize = 13,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
@@ -1862,11 +1862,11 @@ OASIS_crude_item_net_graph <- qgraph(
            pieColor = rep('#377EB8',nvars_OASIS_crude_item),
            edge.color = Network_mgmReduced_OASIS_crude_item$pairwise$edgecolor,
            title = "Crude Network (Anxiety)",
-           label.cex = 0.75,
+           label.cex = 1,
            cut = 0,
     legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.5, # size of the legend
+    legend.cex = 0.60, # size of the legend
     vsize = 8,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
@@ -2129,12 +2129,12 @@ OASIS_adjusted_item_net_graph <- qgraph(
            pieColor = rep('#377EB8',nvars_OASIS_adjusted_item),
            edge.color = Network_mgmReduced_OASIS_adjusted_item$pairwise$edgecolor,
            title = "Adjusted item Network (Anxiety)",
-           label.cex = 0.6,
+           label.cex = 0.9,
            cut = 0,
     legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.5, # size of the legend
-    vsize = 8,
+    legend.cex = 0.60, # size of the legend
+    vsize = 13,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
@@ -2283,7 +2283,7 @@ dev.off()
 #........................................................
 svg("~/Supplementary_materials/Supplementary_Figures/ExpectedInfluence_OASIS_adjusted_item_items_sig_diff_plot.svg")
 plot(OASIS_adjusted_item_boot_df_non_para, "ExpectedInfluence", "difference") +  # Yea, PAQ 12 is statistically different to majority of remaining nodes in terms of expected influence centrality
-  ggtitle("Testing differences in expected Influence in anxiety network (adjusted_item)")
+  ggtitle("Testing differences in expected Influence in anxiety network on item level (adjusted)")
 dev.off()
 
 #........................................................
@@ -2458,11 +2458,11 @@ ODSIS_crude_item_net_graph <- qgraph(
            pieColor = rep('#377EB8',nvars_ODSIS_crude_item),
            edge.color = Network_mgmReduced_ODSIS_crude_item$pairwise$edgecolor,
            title = "Crude Network (Depression)",
-           label.cex = 0.75,
+           label.cex = 1,
            cut = 0,
     legend = TRUE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.5, # size of the legend
+    legend.cex = 0.60, # size of the legend
     vsize = 8,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
@@ -2762,12 +2762,12 @@ ODSIS_adjusted_item_net_graph <- qgraph(
            pieColor = rep('#377EB8',nvars_ODSIS_adjusted_item),
            edge.color = Network_mgmReduced_ODSIS_adjusted_item$pairwise$edgecolor,
            title = "Adjusted Network (Depression)",
-           label.cex = 0.6,
+           label.cex = 0.9,
            cut = 0,
     legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.5, # size of the legend
-    vsize = 8,
+    legend.cex = 0.60, # size of the legend
+    vsize = 13,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
@@ -2923,7 +2923,8 @@ sect_properties <- prop_section(
   page_margins = page_mar())
 
 portrait_section_prop <- prop_section(page_size = page_size(orient = "portrait"))
-landscape_section_prop <- prop_section(page_size = page_size(orient = "landscape", width = 17, height = 17))
+landscape_section_prop <- prop_section(page_size = page_size(orient = "landscape", 
+                                                             width = 18, height = 18))
 
 # Define the custom renaming function
 reformat_colname <- function(name) {
@@ -3032,8 +3033,8 @@ reshaped_tibble_edge_weight_sum %>%
   bold(part = "header") %>%
   hline(i = 1, j = 1:7, part = "header", border = fp_border_default(width = 1)) %>%
   hline(i = 2, j = 1:9, part = "header", border = fp_border_default(width = 1)) %>%
-  add_footer_lines("Note: *** p < 0.001, ** p < 0.01, * p < 0.05, Edges with exactly 0 values were removed from the table.") %>%
-  flextable::set_caption(c("Bootstrapped edge weights with 95% confidence internval and significance values")) %>%
+  add_footer_lines("Note: *** p < 0.001, ** p < 0.01, * p < 0.05, Edges with exactly 0 values were removed from the table. Missing values in table mean that edge between two variables was note estimated because one of these edges was not included in a network. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale.") %>%
+  flextable::set_caption(c("Bootstrapped edge weights with 95% confidence internval and significance values"), word_stylename = "Times New Roman") %>%
   flextable::width(width = 1.5) %>%
   flextable::font(fontname = "Times New Roman", part = "all") %>%
   flextable::width(j=1, width=4) %>%
@@ -3084,8 +3085,8 @@ reshaped_tibble_predictability_sorted %>%
   bold(part = "header") %>%
   hline(i = 1, j = 1:7, part = "header", border = fp_border_default(width = 1)) %>%
   hline(i = 2, j = 1:9, part = "header", border = fp_border_default(width = 1)) %>%
-  add_footer_lines("Note: values represent predictability metrics") %>%
-  flextable::set_caption(c("Node predictability values")) %>%
+  add_footer_lines("Note. values represent predictability metrics, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale") %>%
+  flextable::set_caption(c("Node predictability values acrossed fitted networks"),word_stylename = "Times New Roman") %>%
   flextable::width(width = 1.5) %>%
   flextable::font(fontname = "Times New Roman", part = "all") %>%
   flextable::width(j = 1, width = 4) %>%
@@ -3226,7 +3227,7 @@ renv::isolate()
 zip(zipfile = "~/Supplementary_materials/Supplementary_material_1.zip",
     # Multiple dirs to zip
     files = c("/home/rstudio/Supplementary_materials/Supplementary_tables/",
-              "/home/rstudio/Supplementary_materials/Supplementary_tables/"),
+              "/home/rstudio/Supplementary_materials/Supplementary_figures/"),
     flags = "-r")
 ```
 
