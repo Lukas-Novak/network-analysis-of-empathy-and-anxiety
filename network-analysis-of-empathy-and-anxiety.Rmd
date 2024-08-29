@@ -1244,7 +1244,7 @@ ODSIS_crude_total_net_graph <- qgraph(
            cut = 0,
     legend = TRUE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.60, # size of the legend
+    legend.cex = 0.70, # size of the legend
     vsize = 13,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
@@ -1680,11 +1680,11 @@ plot(ODSIS_adjusted_total_boot_df_non_para, "ExpectedInfluence", "difference") #
 open_devices <- list(
   svg_device = function() {
     # Open an SVG device with adjusted dimensions for 2x2 layout
-    svg("./Figures/totals_network.svg", width = 14, height = 10)
+    svg("./Figures/totals_network.svg", width = 16, height = 12)
   },
   pdf_device = function() {
     # Open a PDF device with adjusted dimensions for 2x2 layout
-    pdf("./Figures/totals_network.pdf", width = 14, height = 10)
+    pdf("./Figures/totals_network.pdf", width = 16, height = 12)
   }
 )
 
@@ -2244,10 +2244,10 @@ plot(OASIS_adjusted_item_boot_df_case,"all") # Plot suggest that strength is ver
 # Saving expected Influence plot
 #...................................................
 ExpectedInfluence_OASIS_adjusted_item_items = plot(OASIS_adjusted_item_boot_df_case,"ExpectedInfluence") + 
-  ggtitle("Stability of Expected Influence of adjusted_item Items in Anxiety Network")
+  ggtitle("Stability of Expected Influence index in item level anxiety network (adjusted)")
 
 # Open PDF device
-svg("~/Figures/ExpectedInfluence_plot_OASIS_adjusted_item_stability.svg")
+svg("~/Supplementary_materials/Supplementary_figures/ExpectedInfluence_plot_OASIS_adjusted_item_stability.svg")
 
 # Generate the plot and draw it on the open PDF device
 ExpectedInfluence_OASIS_adjusted_item_items
@@ -2462,7 +2462,7 @@ ODSIS_crude_item_net_graph <- qgraph(
            cut = 0,
     legend = TRUE, # should a legend be plotted?
     label.scale = TRUE,
-    legend.cex = 0.60, # size of the legend
+    legend.cex = 0.90, # size of the legend
     vsize = 8,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
@@ -3128,11 +3128,11 @@ flextable::save_as_docx(path = paste0("~/Supplementary_materials/Supplementary_t
 open_devices <- list(
   svg_device = function() {
     # Open an SVG device with adjusted dimensions for 2x2 layout
-    svg("./Figures/items_network.svg", width = 14, height = 10)
+    svg("./Figures/items_network.svg", width = 16, height = 12)
   },
   pdf_device = function() {
     # Open a PDF device with adjusted dimensions for 2x2 layout
-    pdf("./Figures/items_network.pdf", width = 14, height = 10)
+    pdf("./Figures/items_network.pdf", width = 16, height = 12)
   }
 )
 
