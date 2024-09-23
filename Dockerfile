@@ -107,6 +107,23 @@ RUN apt-get update && apt-get install -y sudo \
     libreadline-dev \
     # libreadline-dev: Development files for the readline library
     # Required for compiling applications that use readline for line-editing and history capabilities
+    libglpk-dev \
+    # libglpk necessary for installation of the igraph package in R - necessary for compiling parts of this R package
+    # OpenGL libraries necessary for the 'rgl' package
+    # libglu1-mesa-dev: Development files for the Mesa OpenGL Utility Library (GLU)
+    # Required for the 'rgl' package in R, enabling 3D visualizations by providing essential GLU functionalities
+    libglu1-mesa-dev \
+    # freeglut3-dev: Development files for the FreeGLUT library
+    # A free-software/open-source alternative to the OpenGL Utility Toolkit (GLUT), necessary for creating applications with a graphical user interface for OpenGL, which is used by the 'rgl' package
+    freeglut3-dev \
+    # mesa-common-dev: Common development files for the Mesa 3D Graphics Library
+    # Provides the base for building applications that use Mesa's OpenGL implementation, crucial for any software requiring 3D graphics rendering, including the 'rgl' R package
+    mesa-common-dev \
+    # libglpk-dev: Development files for the GNU Linear Programming Kit (GLPK)
+    # Essential for the 'igraph' package in R for solving linear programming (LP), mixed integer programming (MIP), and other related mathematical problems
+    libglpk-dev \
+    # GLPK (GNU Linear Programming Kit) necessary for 'igraph' package
+    libglpk-dev \    
     git \
     # git: Distributed version control system
     tk-dev \
@@ -254,7 +271,7 @@ RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "renv::install('rstudioapi
 
 ENV R_LIBS_SITE /home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu
 
-COPY . /home/rstudio/
+# COPY . /home/rstudio/
 
 # Expose the port RStudio will run on
 EXPOSE 8583

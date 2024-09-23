@@ -1,5 +1,12 @@
 # Readme
 
+## To do
+- describe why both total and item level networks are fitted
+- add odsis to measures
+- think about inroprorating that in some network variables can be present while in others not - just to clarify for a reader
+- correct demograptic table i.e. income sort from low to hihg and merge small categories
+- add references to the word document
+
 ## Article story
 - Why are anxiety disorders important to reserach (2 paragraphs)
    - anxiety is strongly linked with many psychological characteristics one of them is empathy
@@ -122,3 +129,7 @@ Lepší predikční schopnost než KNN – viz článek
 ### Study on Empathy and Anxiety
 Empathy correlates with anxiety as a state (measured by the Penn State Worry Questionnaire) with a correlation coefficient of 0.3 on the edge of significance.
 - **Source**: [Empathy correlates with anxiety](https://doi.org/10.3389%2Ffnhum.2019.00094)
+
+
+
+
