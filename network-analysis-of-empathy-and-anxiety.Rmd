@@ -69,23 +69,23 @@ knitr::opts_chunk$set(warning = FALSE, message = FALSE)
 ```{r condaInit, include=FALSE, message=FALSE, warning=FALSE}
 if (length(list.files("~/.local/share/reticulate-second-version/bin")) >= 1) {
   print("Miniconda seems to be installed")
-  reticulate::use_condaenv("netEmp", conda = "~/.local/share/reticulate-second-version/condabin/conda")
+  # reticulate::use_condaenv("netEmp", conda = "~/.local/share/reticulate-second-version/condabin/conda")
   print("using netEmp as a virtual environment")
 } else {
   source("renv/activate.R")
-  print("Miniconda does not seemt to be installed. Installing....")
-  reticulate::install_miniconda(path = "~/.local/share/reticulate-second-version")
+  # print("Miniconda does not seemt to be installed. Installing....")
+  # reticulate::install_miniconda(path = "~/.local/share/reticulate-second-version")
   if (file.exists("~/environment.yml") == TRUE) {
      print("installing conda based on environment.yml file")
     if (stringr::str_detect(Sys.getenv("PATH"), "reticulate-second-version") == FALSE) {
       print("You dont have conda binary in your paths, adding it....")
       Sys.setenv(PATH = paste("/home/rstudio/.local/share/reticulate-second-version/bin", Sys.getenv("PATH"), sep=":"))
     }
-    reticulate::conda_create(envname = "netEmp")
+    # reticulate::conda_create(envname = "netEmp")
   } else {
      print("Hmm it seems that you are using this project for the first time or environment.yml file is missing, creating a
            new environemnt...") 
-    reticulate::conda_create("netEmp")
+    # reticulate::conda_create("netEmp")
     }
   }
 ```
@@ -107,7 +107,7 @@ if (length(list.files("~/.local/share/reticulate-second-version/bin")) >= 1) {
 
 # reticulate::conda_create(envname = "netEmp")
 renv::load()  # Load the project environment
-reticulate::use_condaenv(condaenv = "netEmp")
+# reticulate::use_condaenv(condaenv = "netEmp")
 library(psychtoolbox)
 library(gtools)
 library(tidyverse)
@@ -382,7 +382,36 @@ data_hs = expss::add_labelled_class(data_hs_czechs) %>%
                               "Postgraduate - doctorate" = "Postgraduate"),
     Family_status = recode_factor(Family_status,
                                   "Widow/widower" = "Not in relationship",
-                                  "Divorced" = "Not in relationship")
+                                  "Divorced" = "Not in relationship",
+                                  "Single" = "Not in relationship"),
+    Economical_status = recode_factor(Economical_status,
+                                      "Employed" = "Working",
+                                      "Freelancer" = "Working",
+                                      "Unemployed" = "Unemployed",
+                                      "Retired or invalid pensioner" = "Unemployed"
+                                      ),
+    Income = recode_factor(Income,
+                           "21.000-30.000 CZK" = "up to 30.000 CZK",
+                           "up to 20.000 CZK" = "up to 30.000 CZK",
+                           "81.000-90.000 CZK" = "71.000 CZK and more",
+                           "91.000-100.000 CZK" = "71.000 CZK and more",
+                           "101.000 CZK and more" = "71.000 CZK and more",
+                           "71.000-80.000 CZK" = "71.000 CZK and more"
+                           )
+  )
+
+
+# Ensure Income levels are ordered from lowest to highest
+data_hs <- data_hs %>%
+  mutate(
+    Income = factor(Income, levels = c(
+      "up to 30.000 CZK", 
+      "31.000-40.000 CZK", 
+      "41.000-50.000 CZK", 
+      "51.000-60.000 CZK", 
+      "61.000-70.000 CZK",
+      "71.000 CZK and more"
+    ))
   )
 
 ```
@@ -538,27 +567,11 @@ soc_dem_tab <- soc_dem_tab %>%
   
 # Assuming soc_dem_tab is your data frame and 'variable' is the column you want to sort
 
-# Step 1: Extract the subset of rows 23 to 32 from 'variable'
-subset_to_sort <- soc_dem_tab$variable[23:32]
-
-# Step 2: Use mixedsort() on this subset
-sorted_subset <- mixedsort(subset_to_sort)
-
-# Step 3: Prepare a full vector for the new 'variable' values
-# Initialize it with the original 'variable' values
-sorted_variable_full <- soc_dem_tab$variable
-
-# Step 4: Replace the specific segment (rows 25 to 34) with the sorted values
-sorted_variable_full[23:32] <- sorted_subset
-
-# Step 5: Integrate this sorted vector back into the original data frame
-soc_dem_tab$variable <- sorted_variable_full
-
 soc_dem_tab_print=soc_dem_tab %>% 
   as_tibble(rownames = NA) %>% 
   flextable::flextable() %>% 
   flextable::footnote(i = 1, j = 1:5,
-                      value = flextable::as_paragraph(( c("ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale, blank spaces in the columns where group comparison results are shown indicate that no significant differences were found"))),
+                      value = flextable::as_paragraph(( c("ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, G_ EOT: Externally oriented thinking (component of alexithymia), KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale, blank spaces in the columns where group comparison results are shown indicate that no significant differences were found"))),
                       ref_symbols = "") %>%
   flextable::set_caption(c("Socio-demographic table with means, standard deviations and differences between groups")) %>% 
   flextable::width(width = 1.5) %>% 
@@ -1742,7 +1755,7 @@ knitr::include_graphics("./Figures/totals_network.svg")
 
   In both crude and adjusted effect networks of depression, there were several differences as compared with the anxiety network. First, the link between empathy and depression in the crude network seemed to be weaker and disappeared entirely in the adjusted network. Second, alexithymia was directly related to depression in both crude and adjusted networks. Other rela-tionships in the network were similar to the anxiety network, including node predictability, which was the highest in empathy (crude network) and age (adjusted network) - Figure \@ref(fig:my-figure1). Exact node predictability values and the bootstrapped edge weights can be found in Supplemen-tary Material 1 online.
 
-(ref:my-figure1-caption) represents a crude and adjusted network of empathy, alexithymia, relationship satisfaction, and depression - each treated as a total score. Thicker edges represent stronger associations, while thin edges reflect weak associations. Red edges reflect negative associations, green positive associations, and gray undirected significant associations. Rings around the circles refer to node predictability. A higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale,  TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
+(ref:my-figure1-caption) represents a crude and adjusted network of empathy, alexithymia, relationship satisfaction, and depression - each treated as a total score. Thicker edges represent stronger associations, while thin edges reflect weak associations. Red edges reflect negative associations, green positive associations, and gray undirected significant associations. Rings around the circles refer to node predictability. A higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale,  TEQ = Toronto Empathy Questionnaire, G_ EOT: Externally oriented thinking (component of alexithymia), KMSS = Kansas Marital Satisfaction Scale.
 
 ## Individual item network
 
@@ -3033,8 +3046,8 @@ reshaped_tibble_edge_weight_sum %>%
   bold(part = "header") %>%
   hline(i = 1, j = 1:7, part = "header", border = fp_border_default(width = 1)) %>%
   hline(i = 2, j = 1:9, part = "header", border = fp_border_default(width = 1)) %>%
-  add_footer_lines("Note: *** p < 0.001, ** p < 0.01, * p < 0.05, Edges with exactly 0 values were removed from the table. Missing values in table mean that edge between two variables was note estimated because one of these edges was not included in a network. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale.") %>%
-  flextable::set_caption(c("Bootstrapped edge weights with 95% confidence internval and significance values"), word_stylename = "Times New Roman") %>%
+  add_footer_lines("Note: *** p < 0.001, ** p < 0.01, * p < 0.05, Edges with exactly 0 values were removed from the table. Missing values in table mean that edge between two variables was note estimated because one of these edges was not included in a network. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, G_ EOT: Externally oriented thinking (component of alexithymia), KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale.") %>%
+  flextable::set_caption(c("Bootstrapped edge weights with 95% confidence internval "), word_stylename = "Times New Roman") %>%
   flextable::width(width = 1.5) %>%
   flextable::font(fontname = "Times New Roman", part = "all") %>%
   flextable::width(j=1, width=4) %>%
@@ -3085,7 +3098,7 @@ reshaped_tibble_predictability_sorted %>%
   bold(part = "header") %>%
   hline(i = 1, j = 1:7, part = "header", border = fp_border_default(width = 1)) %>%
   hline(i = 2, j = 1:9, part = "header", border = fp_border_default(width = 1)) %>%
-  add_footer_lines("Note. values represent predictability metrics, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale") %>%
+  add_footer_lines("Note. values represent predictability metrics, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, G_ EOT: Externally oriented thinking (component of alexithymia), KMSS = Kansas Marital Satisfaction Scale, SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale") %>%
   flextable::set_caption(c("Node predictability values acrossed fitted networks"),word_stylename = "Times New Roman") %>%
   flextable::width(width = 1.5) %>%
   flextable::font(fontname = "Times New Roman", part = "all") %>%
@@ -3188,7 +3201,7 @@ knitr::include_graphics("./Figures/items_network.svg")
   
   In crude and adjusted depression networks (Figure \@ref(fig:my-figure2)), not a single empathy node was related to depression. Similarly, depression nodes were not associated with any other node in the network except each other (adjusted network – Figure \@ref(fig:my-figure2)). Relationships between other items in the network, e.g., between empathy and alexithymia, remained the same as in the anxiety network. In the crude network, the highest node predictability was observed in alexithymia (PAQ_12). In the adjusted network, the highest predictability was found in depression (ODSIS_5).
 
-(ref:my-figure2-caption) represents a crude and adjusted network of empathy, alexithymia, relationship satisfaction, and depression items. Thicker edges represent stronger associations, while thin edges reflect weak associations. Red edges reflect negative associations, green positive associations, and gray unvalenced significant associations. Rings around the circles refer to node predictability. A higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
+(ref:my-figure2-caption) represents a crude and adjusted network of empathy, alexithymia, relationship satisfaction, and depression items. Thicker edges represent stronger associations, while thin edges reflect weak associations. Red edges reflect negative associations, green positive associations, and gray unvalenced significant associations. Rings around the circles refer to node predictability. A higher degree of gray color inside these circles reflects higher node predictability, ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, G_ EOT: Externally oriented thinking (component of alexithymia), KMSS = Kansas Marital Satisfaction Scale.
 
 ### Expected influence
 
@@ -3200,7 +3213,7 @@ knitr::include_graphics("./Figures/items_network.svg")
 knitr::include_graphics("./Figures/ExpectedInfluence_plot_OASIS_adjusted_item.svg")
 ```
 
-(ref:my-figure3-caption) represents the expected influence of nodes in the network (anxiety-adjusted network). The x-axis represents expected influence quantified in Z-scores - higher values indicate higher expected influence, and lower values lower expected influence. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, PAQ = Perth Alexithymia Questionnaire, KMSS = Kansas Marital Satisfaction Scale.
+(ref:my-figure3-caption) represents the expected influence of nodes in the network (anxiety-adjusted network). The x-axis represents expected influence quantified in Z-scores - higher values indicate higher expected influence, and lower values lower expected influence. ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, G_ EOT: Externally oriented thinking (component of alexithymia), KMSS = Kansas Marital Satisfaction Scale.
 
 $$
 \text{EBIC} = -2 \text{LL}(\hat{\theta}) + J \log(n) + 2\gamma J \log(p - 1)
@@ -3218,7 +3231,7 @@ In the context of the Extended Bayesian Information Criterion (EBIC) model, the 
 This model is particularly useful in high-dimensional data settings, adjusting for the number of observations and variables to enhance model selection.
 
 ```{r exportingCondaPackages, include=FALSE}
-reticulate::conda_export(envname = "structEmp")
+# reticulate::conda_export(envname = "structEmp")
 renv::isolate()
 
 ```
@@ -3230,4 +3243,3 @@ zip(zipfile = "~/Supplementary_materials/Supplementary_material_1.zip",
               "/home/rstudio/Supplementary_materials/Supplementary_figures/"),
     flags = "-r")
 ```
-
