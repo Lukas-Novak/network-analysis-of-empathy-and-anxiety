@@ -12,3 +12,6 @@ Packages
 .netrc
 renv/
 .bashrc 
+Data/HS_sample.Rds
+Data/Behavioral_data/HS_long.Rds
+Data/Behavioral_data/HS_sample.Rds
