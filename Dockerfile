@@ -271,7 +271,7 @@ RUN sudo cd /home/rstudio/ sudo -u rstudio Rscript -e "renv::install('rstudioapi
 
 ENV R_LIBS_SITE /home/rstudio/renv/library/R-4.3/x86_64-pc-linux-gnu
 
-COPY . /home/rstudio/
+# COPY . /home/rstudio/
 
 # Expose the port RStudio will run on
 EXPOSE 8583

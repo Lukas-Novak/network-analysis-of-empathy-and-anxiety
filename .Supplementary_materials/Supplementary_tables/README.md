@@ -1,0 +1,2 @@
+- If name of a table contains the term: "total", than it denotes results of the toal scores
+- If name of a table does not contain the term: "total", than it denotes results of the individual items

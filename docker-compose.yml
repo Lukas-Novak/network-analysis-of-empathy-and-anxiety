@@ -11,9 +11,9 @@ services:
       - ./.git:/home/rstudio/.git
       - ./renv.lock:/home/rstudio/renv.lock
       - ./.netrc:/home/rstudio/.netrc
-      - ./.Rprofile:/home/rstudio/.Rprofile
-      - ./.Supplementary_materials:/home/rstudio/Supplementary_materials
-      - ./.README.md:/home/rstudio/.README.md
+      - ./Rprofile:/home/rstudio/Rprofile
+      - ./Supplementary_materials:/home/rstudio/Supplementary_materials
+      - ./README.md:/home/rstudio/README.md
       # git Python and conda related things 
       - ./environment.yml:/home/rstudio/environment.yml
       # - ./.pyenv/:/home/rstudio/.pyenv/
