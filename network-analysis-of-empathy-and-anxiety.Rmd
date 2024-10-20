@@ -308,10 +308,12 @@ exit
 ```
 
 ```{r dataLoading, message=FALSE, warning=FALSE, include=FALSE}
-dat_loaded = readRDS("./Data/HS_sample.Rds") %>% 
-  select(starts_with(c("code", "Age","questionnaire_duration",
-                       "faith","Gender","Education","Income", "Family_status", "Economical_status","Country_origin",
-                       "OASIS","ODSIS","TEQ","PAQ","KMSS","SPSQ")))
+# dat_loaded = readRDS("./Data/HS_sample.Rds") %>% 
+#   select(starts_with(c("code", "Age","questionnaire_duration",
+#                        "faith","Gender","Education","Income", "Family_status", "Economical_status","Country_origin",
+#                        "OASIS","ODSIS","TEQ","PAQ","KMSS","SPSQ")))
+
+dat_loaded <- readRDS("./Data/dat_loaded.Rds") 
 
 dat_scored = dat_loaded %>% 
   mutate(
@@ -510,31 +512,81 @@ Finally, we removed (`r nrow(dat_scored)-nrow(data_hs_czechs)`) participants bec
 
 ## Measures
 
-```{r reliability, eval=FALSE, include=FALSE}
+```{r reliability, message=FALSE, warning=FALSE, include=FALSE}
 library(ufs)
-TILS_rel_s1=ufs::scaleStructure(
-  
-  select(starts_with(c("TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14")), .data = data_hs) %>% drop_na() %>% mutate_all(~as.numeric(.)),
-  
-  digits = 2, poly = TRUE, samples = 5000,ci = TRUE)
 
-TILS_rel_s1
+# Compute Cronbach's alpha for TEQ
+TEQ_items = select(data_hs, starts_with(c("TEQ_1", "TEQ_3", "TEQ_5", "TEQ_16", "TEQ_CON_2", "TEQ_CON_4", "TEQ_CON_14"))) %>% 
+  drop_na() %>% 
+  mutate_all(~as.numeric(.))
+TEQ_rel = ufs::scaleStructure(
+  TEQ_items,
+  digits = 2, poly = TRUE, samples = 5000, ci = TRUE
+)
 
-BFI_E_rel_s1=ufs::scaleStructure(select(starts_with(c("PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
-OASIS_rel_s1=ufs::scaleStructure(select(matches(("OASIS_\\d")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
+# Compute Cronbach's alpha for G_EOT subscale of PAQ
+G_EOT_items = select(data_hs, starts_with(c("PAQ_3","PAQ_6","PAQ_9","PAQ_12","PAQ_15","PAQ_18","PAQ_21","PAQ_24")))
+G_EOT_rel = ufs::scaleStructure(
+  G_EOT_items,
+  digits = 2, poly = TRUE, samples = 5000, ci = TRUE
+)
 
-ODSIS_rel_s1=ufs::scaleStructure(select(matches(("ODSIS_\\d")), .data = data_hs), digits = 2, poly = TRUE, samples = 5000,ci = T)
+# Compute Cronbach's alpha for OASIS
+OASIS_items = select(data_hs, matches(("OASIS_\\d")))
+OASIS_rel = ufs::scaleStructure(
+  OASIS_items,
+  digits = 2, poly = TRUE, samples = 5000, ci = TRUE
+)
 
+# Compute Cronbach's alpha for ODSIS
+ODSIS_items = select(data_hs, matches(("ODSIS_\\d")))
+ODSIS_rel = ufs::scaleStructure(
+  ODSIS_items,
+  digits = 2, poly = TRUE, samples = 5000, ci = TRUE
+)
 
-detach("package:ufs", unload=TRUE)
+# Compute Cronbach's alpha for KMSS
+KMSS_items = select(data_hs, matches(("KMSS_\\d")))
+KMSS_rel = ufs::scaleStructure(
+  KMSS_items,
+  digits = 2, poly = TRUE, samples = 5000, ci = TRUE
+)
 
-Internal consistency of the OASIS was satisfactory: Cronbach's $\alpha$ = `r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$est,digits=2)` 95% CI[`r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$ci.lower,digits=2)` - `r round(OASIS_rel_s1$intermediate$alpha.ordinal.ci$ci.upper,digits=2)`] and McDonald's $\omega_t$ = `r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$est, digits=2 )` 95% CI[`r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$ci.lower,digits=2)` - `r round(OASIS_rel_s1$intermediate$omega.ordinal.ci$ci.upper,digits=2)`].
+# Compute Cronbach's alpha for SPSQ_S
+SPSQ_S_items <- data_hs %>%
+  select(matches("SPSQ_S_\\d")) %>%
+  drop_na() %>%
+  mutate_all(~as.numeric(.))
+SPSQ_S_rel <- ufs::scaleStructure(
+  SPSQ_S_items,
+  digits = 2, poly = TRUE, samples = 5000, ci = TRUE
+)
+
 ```
 
 ### The Overall Anxiety Severity and Impairment Scale (OASIS)
 
-### The Overall Depression Severity and Impairment Scale (OASIS)
+The OASIS (Norman et al., 2006) is a psychological instrument designed to measure how often anxiety symptoms occur, how severe they are, and the effect of anxiety on one´s personal relationships and daily activities at work, school, or home. Second, this tool also measures avoidance of places/objects/activities due to anxiety. The Czech version (Sandora et al., 2021) contains five items to which respondents should respond on 5-point scale ranging from 'never' (0) to 'all the time' (4). A higher total score represents higher anxiety. Example items include: “How often did you feel anxious?”, “How much has your anxiety affected your social life and relationships?”. The OASIS had a Cronbach’s α of `r round(OASIS_rel$intermediate$alpha.ordinal.ci$est, 2)` 95% CI [`r round(OASIS_rel$intermediate$alpha.ordinal.ci$ci.lower, 2)` - `r round(OASIS_rel$intermediate$alpha.ordinal.ci$ci.upper, 2)`].
 
+### The Overall Depression Severity and Impairment Scale (ODSIS)
+
+The ODSIS (Bentley et al., 2014) is a reliable and valid measurement tool assessing the frequency, intensity, and impact of depressive symptoms on interpersonal relationships and everyday tasks in environments such as work, school, or home. The Czech adaptation (Sandora et al., 2021) of the ODSIS encompasses five questions, and participants are instructed to answer using a 5-point scale that ranges from 'never' (0) to 'all the time' (4). Example items include: “How often did you feel depressed?”, “How much has your depression affected your social life and relationships?”. A higher score on this scale indicates a higher degree of depression. The ODSIS had a Cronbach’s α of `r round(ODSIS_rel$intermediate$alpha.ordinal.ci$est, 2)` 95% CI [`r round(ODSIS_rel$intermediate$alpha.ordinal.ci$ci.lower, 2)` - `r round(ODSIS_rel$intermediate$alpha.ordinal.ci$ci.upper, 2)`].
+
+### Toronto Empathy Questionnaire (TEQ)
+
+The TEQ (Spreng et al., 2009) was designed by combining items from pre-existing empathy scales to create a new measure primarily assessing emotional empathy. The TEQ contains items assessing both positive empathy (Shiomi, 2002) and negative empathy (Morelli et al., 2015). Its Czech version (Novak et al., 2021) consists of seven statements on a scale ranging from 'never' (0) to 'always' (4). A higher total score represents higher emotional empathy. Example items include: “I enjoy making other people feel better”, “Other people’s misfortunes do disturb me a great deal”. Higher scores indicate a higher degree of emotional empathy. The TEQ had a Cronbach’s α of `r round(TEQ_rel$intermediate$alpha.ordinal.ci$est, 2)` 95% CI [`r round(TEQ_rel$intermediate$alpha.ordinal.ci$ci.lower, 2)` - `r round(TEQ_rel$intermediate$alpha.ordinal.ci$ci.upper, 2)`].
+
+### Perth Alexithymia Questionnaire (PAQ) 
+
+The PAQ was designed by Preece et al. (2018) to measure general alexithymia and its components. The primary components/subscales of alexithymia consist of: 1) generalized difficulty in identifying feelings (G_DIF), 2) generalized difficulty in describing feelings (G_DDF), and 3) generalized externally oriented thinking (G_EOT). In the present study, only the G_EOT subscale was used because this was the only subscale of the PAQ that was linked with the TEQ score by past research (Cernovska et al., 2024). The G_EOT subscale, as included in the Czech version (Cernovska et al., 2024) of the PAQ, consists of eight items on a seven-point Likert scale ranging from 'strongly disagree' (1) to 'strongly agree' (7). Example items are as follows: “I tend to ignore how I feel”, “It’s not important for me to know what I’m feeling“. Higher scores indicate a higher degree of externally oriented thinking. The G_EOT had a Cronbach’s α of `r round(G_EOT_rel$intermediate$alpha.ordinal.ci$est, 2)` 95% CI [`r round(G_EOT_rel$intermediate$alpha.ordinal.ci$ci.lower, 2)` - `r round(G_EOT_rel$intermediate$alpha.ordinal.ci$ci.upper, 2)`].
+
+### Kansas Marital Satisfaction Scale (KMSS)
+
+The KMSS (Schumm et al., 1983) was initially developed to measure satisfaction in marriage. However, a modified-validated version of the scale (Novák et al., 2024) used in the present study assesses satisfaction in romantic relationships also in non-married couples. This measure comprises three items on which participants respond using a 7-point Likert scale ranging from 'extremely dissatisfied' (1) to 'extremely satisfied' (7). A higher score indicates a higher degree of satisfaction with the romantic relationship. Example items include: “How satisfied are you with your counterpart as a partner?”, “How satisfied are you with your relationship with your partner?”. The KMSS had a Cronbach’s α of `r round(KMSS_rel$intermediate$alpha.ordinal.ci$est, 2)` 95% CI [`r round(KMSS_rel$intermediate$alpha.ordinal.ci$ci.lower, 2)` - `r round(KMSS_rel$intermediate$alpha.ordinal.ci$ci.upper, 2)`].
+
+### Sensory Processing Sensitivity (SPSQ)
+
+The SPSQ was developed by Malinakova et al. (2021) to assess the degree to which a person is sensitive to external and internal stimuli. The SPSQ consists of 16 items; individual sensitivity on them is rated on a 10-point scale where participants should indicate the degree to which they are sensitive to stimuli (e.g., light, heat) as compared with others. The response options range from 0 = 'compared to others, I am not sensitive at all' to 10 = 'extremely more sensitive than people around me'. The SPSQ consists of a Sensory Processing Sensitivity subscale (SPSQ_S), which focuses on sensory stimuli, and the Other Sensitivity subscale (SPSQ_O) consisting of items assessing more general sensitivity to various external and internal stimuli. Items from the SPSQ_S and the SPSQ_O subscales can be summed up to create a single total score (with higher scores meaning a higher degree of the SPS), or the SPSQ_S score can be used separately. In our study, we have chosen the latter option. The primary reason is that the SPSQ_O items are slightly overlapping in content with items assessing empathy. The sensory subscale of the SPSQ had a Cronbach’s α of `r round(SPSQ_S_rel$output$cronbach.alpha, 2)` 95% CI [`r round(SPSQ_S_rel$output$alpha.ci[1], 2)` - `r round(SPSQ_S_rel$output$alpha.ci[2], 2)`].
 
 ## Statistical analysis
 
