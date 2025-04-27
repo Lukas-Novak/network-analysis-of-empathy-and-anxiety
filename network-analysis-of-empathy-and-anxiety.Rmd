@@ -131,6 +131,7 @@ library(Routliers)
 library(qgraph)
 library(mgm)
 library(papaja)
+library(corx)
 r_refs("r-references.bib")
 
 
@@ -171,6 +172,8 @@ make_specific_variable_bold <- function(ft, data, variable_column, bold_groups) 
 if(!dir.exists("~/Supplementary_materials/Bootstrapped_results/dataframes/")){
   dir.create("~/Supplementary_materials/Bootstrapped_results/dataframes", recursive = TRUE)
 }
+
+source("./Supplementary_materials/Scripts/mult.g.comp_updated.R")
 
 # small_boot_table <- function(bootnet_output, predict_function_output = NULL){
 #   bootnet_output = summary(bootnet_output) %>%
@@ -658,6 +661,64 @@ soc_dem_tab_print
 block_section(close_section)
 ```
 
+## Correlation analysis
+
+Results of the correlation analysis are reported in Table \@ref(tab:coretab). Overall, correlations between variables ranged from low to strong. The strongest relationship was observed betwen anxeity and depression. Moreover, negative moderate relationship was found between empathy and externally oriented thinking. Empathy was also weekly positively associated with marital satisfaction, sensory aspect of the SPS anxiety and age. 
+
+```{r computingCorrelations,include=FALSE}
+# Select relevant variables from your dataset
+data_cor <- data_hs %>% select(TEQ, OASIS, ODSIS, G_EOT, SPSQ_S, KMSS, Age) %>% as.matrix()
+
+# Compute Spearman correlation matrix with only the lower triangle
+cor_matrix  <- corx(
+  data = data_cor,
+  method = "spearman",
+  p_adjust = "bonferroni",
+  describe = TRUE,
+  triangle = "lower"
+)
+
+```
+
+```{r creatingCorrelationFlexObject, include=FALSE}
+# Create the formatted flextable
+cor_matrix_fex <- cor_matrix$apa %>%
+  as_tibble(rownames = "Variable") %>%
+  flextable() %>%
+  flextable::footnote(
+    i = 1, j = 1:5,
+    value = flextable::as_paragraph(
+      c("Note. ODSIS = ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, KMSS = Kansas Marital Satisfaction Scale, G_EOT = Generalised Externally Oriented Thinking (a component of alexithymia), SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale. M = mean, SD = standard deviation, * p < 0.05; ** p < 0.01; *** p < 0.001. A zero-order rank Spearman correlation coefficient was used")
+    ),
+    ref_symbols = ""
+  ) %>%
+  flextable::set_caption("Correlation table between main study variables") %>%
+  flextable::width(width = 1.5) %>%
+  flextable::font(fontname = "Times New Roman", part = "all") %>%
+  flextable::width(j = 1, width = 4) %>%
+  apa_theme() 
+
+# Define section properties
+op_section <- prop_section(type = "continuous")
+close_section <- prop_section(
+  page_size = page_size(orient = "landscape", width = 15, height = 25),
+  type = "continuous"
+)
+
+```
+
+```{r}
+block_section(op_section)
+```
+
+```{r coretab, warning=FALSE}
+cor_matrix_fex
+```
+
+```{r}
+block_section(close_section)
+```
+
 ## Network analysis 
 
 <!-- OASIS -->
@@ -786,10 +847,10 @@ OASIS_crude_total_net_graph <- qgraph(
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
-    curveAll = TRUE
+    curveAll = TRUE,
     
     # Edge weights print argument
-    #edge.labels = TRUE
+    edge.labels = TRUE
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -1054,10 +1115,10 @@ OASIS_adjusted_total_net_graph <- qgraph(
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
-    curveAll = TRUE
+    curveAll = TRUE,
     
     # Edge weights print argument
-    #edge.labels = TRUE
+    edge.labels = TRUE
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -1314,10 +1375,10 @@ ODSIS_crude_total_net_graph <- qgraph(
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
-    curveAll = TRUE
+    curveAll = TRUE,
     
     # Edge weights print argument
-    #edge.labels = TRUE
+    edge.labels = TRUE
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -1582,10 +1643,10 @@ ODSIS_adjusted_total_net_graph <- qgraph(
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
-    curveAll = TRUE
+    curveAll = TRUE,
     
     # Edge weights print argument
-    #edge.labels = TRUE
+    edge.labels = TRUE
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -1936,10 +1997,10 @@ OASIS_crude_item_net_graph <- qgraph(
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
-    curveAll = TRUE
+    curveAll = TRUE,
     
     # Edge weights print argument
-    #edge.labels = TRUE
+    edge.labels = TRUE
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -2203,10 +2264,10 @@ OASIS_adjusted_item_net_graph <- qgraph(
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
-    curveAll = TRUE
+    curveAll = TRUE,
     
     # Edge weights print argument
-    #edge.labels = TRUE
+    edge.labels = TRUE
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -2532,10 +2593,10 @@ ODSIS_crude_item_net_graph <- qgraph(
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
-    curveAll = TRUE
+    curveAll = TRUE,
     
     # Edge weights print argument
-    #edge.labels = TRUE
+    edge.labels = TRUE
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -2836,10 +2897,14 @@ ODSIS_adjusted_item_net_graph <- qgraph(
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
-    curveAll = TRUE
+    curveAll = TRUE,
     
     # Edge weights print argument
-    #edge.labels = TRUE
+    edge.labels = TRUE,
+    # edge.label.cex = 2,  # Increase edge label size further
+    edge.label.color = "black"  # Change the label color for visibility
+    # edge.label.bg = "white",  # Add background to edge labels
+    # edge.width = 3  # Increase edge width
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
