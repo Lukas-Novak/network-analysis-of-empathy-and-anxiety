@@ -666,29 +666,111 @@ block_section(close_section)
 Results of the correlation analysis are reported in Table \@ref(tab:coretab). Overall, correlations between variables ranged from low to strong. The strongest relationship was observed betwen anxeity and depression. Moreover, negative moderate relationship was found between empathy and externally oriented thinking. Empathy was also weekly positively associated with marital satisfaction, sensory aspect of the SPS anxiety and age. 
 
 ```{r computingCorrelations,include=FALSE}
-# Select relevant variables from your dataset
-data_cor <- data_hs %>% select(TEQ, OASIS, ODSIS, G_EOT, SPSQ_S, KMSS, Age) %>% as.matrix()
 
-# Compute Spearman correlation matrix with only the lower triangle
-cor_matrix  <- corx(
-  data = data_cor,
-  method = "spearman",
-  p_adjust = "bonferroni",
-  describe = TRUE,
-  triangle = "lower"
+# Select relevant variables from your dataset
+data_cor <- data_hs %>% 
+  rename(SPSQ_total = SPSQ_sum) %>% 
+  select(TEQ, OASIS, ODSIS, G_EOT, SPSQ_S, SPSQ_total, KMSS, Age) %>% as.matrix()
+
+#########################################################################################.
+# With n in correlations between the same variables
+########################################################################################.
+
+# # 1. Run corx() to compute lower-triangle only, with stars
+# cor_matrix <- corx(
+#   data      = data_cor,
+#   method    = "spearman",
+#   p_adjust  = "bonferroni",
+#   stars     = c(0.05, 0.01, 0.001),
+#   describe  = FALSE,    # to avoid M/SD
+#   triangle  = "lower"   # lower-triangle + diagonal
+# )
+# 
+# # 2. Extract matrices
+# apa_mat <- cor_matrix$apa  # p×p character matrix with "r★" or blank
+# n_mat   <- cor_matrix$n    # same dimensions with numeric Ns  
+# 
+# # 3. Build clean lower-triangle output
+# combined <- matrix("", 
+#                    nrow = nrow(apa_mat), 
+#                    ncol = ncol(apa_mat),
+#                    dimnames = dimnames(apa_mat))
+# 
+# for (i in seq_len(nrow(apa_mat))) {
+#   for (j in seq_len(ncol(apa_mat))) {
+#     if (i >= j && apa_mat[i, j] != "") {
+#       combined[i, j] <- paste0(apa_mat[i, j], " (n=", n_mat[i, j], ")")
+#     }
+#   }
+# }
+# 
+# # 4. View as data frame
+# combined_df <- as.data.frame(combined, stringsAsFactors = FALSE)
+# rownames(combined_df) <- rownames(apa_mat)
+########################################################################################.
+# 1. Compute correlation with stars, lower triangle only
+cor_matrix <- corx(
+    data      = data_cor,
+    method    = "spearman",
+    p_adjust  = "bonferroni",
+    stars     = c(0.05, 0.01, 0.001),
+    describe  = TRUE,
+    triangle  = "lower"
 )
+
+# Extract formatted r★ (correlation coefficients) and Ns (sample sizes)
+apa_mat <- cor_matrix$apa   # formatted r★
+n_mat   <- cor_matrix$n     # Ns
+
+# 2. Build combined matrix safely
+combined <- matrix("", nrow = nrow(apa_mat), ncol = ncol(apa_mat), dimnames = dimnames(apa_mat))
+
+# Loop through the correlation matrix to populate the combined matrix
+for (i in seq_len(nrow(apa_mat))) {
+    for (j in seq_len(ncol(apa_mat))) {
+        if (i >= j && apa_mat[i, j] != "") {
+            if (i == j) {
+                combined[i, j] <- apa_mat[i, j]  # diagonal with no N
+            } else {
+                combined[i, j] <- paste0(apa_mat[i, j], " (n=", n_mat[i, j], ")")
+            }
+        }
+    }
+}
+
+# 3. Compute Mean and SD for each variable (column)
+means <- apply(data_cor, 2, mean, na.rm = TRUE) %>% round(2)
+sds   <- apply(data_cor, 2, sd, na.rm = TRUE) %>% round(2)
+
+# 4. Combine the correlation matrix with M and SD values
+combined_df <- as.data.frame(combined)
+combined_df$M <- means
+combined_df$SD <- sds
+
+combined_df
+
+# Plot to see the association 
+ggplot(data_hs %>%  rename(SPSQ_total = SPSQ_sum), aes(x = SPSQ_S, y = SPSQ_total)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm", color = "black") +
+  labs(
+    title = "The link between SPS sensory subscale and total score",
+    x = "SPSQ sensory subscale",
+    y = "SPSQ total Score"
+  )
+
 
 ```
 
 ```{r creatingCorrelationFlexObject, include=FALSE}
 # Create the formatted flextable
-cor_matrix_fex <- cor_matrix$apa %>%
+cor_matrix_fex <- combined_df %>%
   as_tibble(rownames = "Variable") %>%
   flextable() %>%
   flextable::footnote(
     i = 1, j = 1:5,
     value = flextable::as_paragraph(
-      c("Note. ODSIS = ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, KMSS = Kansas Marital Satisfaction Scale, G_EOT = Generalised Externally Oriented Thinking (a component of alexithymia), SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale. M = mean, SD = standard deviation, * p < 0.05; ** p < 0.01; *** p < 0.001. A zero-order rank Spearman correlation coefficient was used")
+      c("Note. ODSIS = ODSIS = Overall Depression Severity and Impairment Scale, OASIS = Overall Anxiety Severity and Impairment Scale, TEQ = Toronto Empathy Questionnaire, KMSS = Kansas Marital Satisfaction Scale, G_EOT = Generalised Externally Oriented Thinking (a component of alexithymia), SPSQ_S = Sensory Processing Sensitivity Questionnaire - Sensory Subscale, SPSQ_total = Sensory Processing Sensitivity Questionnaire - Total score, M = mean, SD = standard deviation, * p < 0.05; ** p < 0.01; *** p < 0.001. A zero-order rank Spearman correlation coefficient was used")
     ),
     ref_symbols = ""
   ) %>%
@@ -2000,7 +2082,11 @@ OASIS_crude_item_net_graph <- qgraph(
     curveAll = TRUE,
     
     # Edge weights print argument
-    edge.labels = TRUE
+    edge.labels = TRUE,
+    edge.label.cex = 0.5,  # Increase edge label size further
+    edge.label.color = "black"  # Change the label color for visibility
+    # edge.label.bg = "white",  # Add background to edge labels
+    # edge.width = 3  # Increase edge width
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -2260,14 +2346,21 @@ OASIS_adjusted_item_net_graph <- qgraph(
     legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
     legend.cex = 0.60, # size of the legend
-    vsize = 13,
+    vsize = 8,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
     curveAll = TRUE,
     
+    # Make edges rounded
+    curveAll = TRUE,
+    
     # Edge weights print argument
-    edge.labels = TRUE
+    edge.labels = TRUE,
+    edge.label.cex = 0.5,  # Increase edge label size further
+    edge.label.color = "black"  # Change the label color for visibility
+    # edge.label.bg = "white",  # Add background to edge labels
+    # edge.width = 3  # Increase edge width
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -2596,7 +2689,11 @@ ODSIS_crude_item_net_graph <- qgraph(
     curveAll = TRUE,
     
     # Edge weights print argument
-    edge.labels = TRUE
+    edge.labels = TRUE,
+    edge.label.cex = 0.5,  # Increase edge label size further
+    edge.label.color = "black"  # Change the label color for visibility
+    # edge.label.bg = "white",  # Add background to edge labels
+    # edge.width = 3  # Increase edge width
     
     # Node labels arguments..........................................................
     # legend.mode = 'style2', # default is 'style1', different way to show legend
@@ -2893,7 +2990,7 @@ ODSIS_adjusted_item_net_graph <- qgraph(
     legend = FALSE, # should a legend be plotted?
     label.scale = TRUE,
     legend.cex = 0.60, # size of the legend
-    vsize = 13,
+    vsize = 8,
     palette = "colorblind", # more paletes are here: http://sachaepskamp.com/files/newFeatures.pdf
     
     # Make edges rounded
@@ -2901,7 +2998,7 @@ ODSIS_adjusted_item_net_graph <- qgraph(
     
     # Edge weights print argument
     edge.labels = TRUE,
-    # edge.label.cex = 2,  # Increase edge label size further
+    edge.label.cex = 0.5,  # Increase edge label size further
     edge.label.color = "black"  # Change the label color for visibility
     # edge.label.bg = "white",  # Add background to edge labels
     # edge.width = 3  # Increase edge width
