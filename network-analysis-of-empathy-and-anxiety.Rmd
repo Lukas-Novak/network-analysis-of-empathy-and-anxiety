@@ -3451,7 +3451,7 @@ renv::isolate()
 ```
 
 ```{r ZippingSupplemenMaterials, include=FALSE}
-zip(zipfile = "~/Supplementary_materials/Supplementary_material_1.zip",
+zip(zipfile = "~/Supplementary_materials/Supplementary_material_2.zip",
     # Multiple dirs to zip
     files = c("/home/rstudio/Supplementary_materials/Supplementary_tables/",
               "/home/rstudio/Supplementary_materials/Supplementary_figures/"),
